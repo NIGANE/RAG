@@ -9,77 +9,70 @@ from src.vector_index import VectorIndexer
 from pathlib import Path
 from src.types import BM25Index
 from src.controller import Controller as ctr
-from src.models import (MinimalSource, StudentSearchResults, MinimalAnswer,
+from src.models import (MinimalSource, MinimalAnswer, StudentSearchResults,
                         StudentSearchResultsAndAnswer)
-from pydantic import ValidationError
-from pydantic_core import ErrorDetails
 import os
 from rest_framework import status
 from src.agent import Agent
 from tqdm import tqdm
-from src.core.serializer import SearchSerializer
+from src.core.serializer import (SearchSerializer, IndexSerializer,
+                                 SearchDatasetSerializer, AnswerSerializer,
+                                 AnswerDatasetSerializer)
 
 
 class Controller:
-    @staticmethod
-    def validate_record(record: Tuple[str, str]) -> str:
-        if (record[1] is None or
-                (isinstance(record[1], str) and record[1] == "")):
-            raise UsageError(
-                f"missing 1 required positional argument '{record[0]}'")
-        return record[1]
+    # @staticmethod
+    # def validate_record(record: Tuple[str, str]) -> str:
+    #     if (record[1] is None or
+    #             (isinstance(record[1], str) and record[1] == "")):
+    #         raise UsageError(
+    #             f"missing 1 required positional argument '{record[0]}'")
+    #     return record[1]
 
-    @staticmethod
-    def validate_numeric(num: Tuple[str, str | None, int]) -> None | int:
-        if num[1] is None:
-            return None
-        if (isinstance(num[1], str) and not num[1].isnumeric()):
-            raise UsageError(
-                f"arg '{num[0]}' is not a valid integer given ('{num[1]}')")
+    # @staticmethod
+    # def validate_numeric(num: Tuple[str, str | None, int]) -> None | int:
+    #     if num[1] is None:
+    #         return None
+    #     if (isinstance(num[1], str) and not num[1].isnumeric()):
+    #         raise UsageError(
+    #             f"arg '{num[0]}' is not a valid integer given ('{num[1]}')")
 
-        if (int(num[1]) < num[2]):
-            raise UsageError(
-                f"'{num[0]}' must be valid integer with "
-                f"the range  '{num[0]} >= {num[2]}'")
-        return int(num[1])
+    #     if (int(num[1]) < num[2]):
+    #         raise UsageError(
+    #             f"'{num[0]}' must be valid integer with "
+    #             f"the range  '{num[0]} >= {num[2]}'")
+    #     return int(num[1])
 
-    @staticmethod
-    def validate_flags(flag: Tuple[str, str | None]) -> bool:
-        if flag[1] is None or flag[1] == "False":
-            return False
-        if isinstance(flag[1], str) and (flag[1] != "True"):
-            raise UsageError(
-                f"incorected type for {flag[0]} allowed [True | False]")
-        return bool(flag[1])
+    # @staticmethod
+    # def validate_flags(flag: Tuple[str, str | None]) -> bool:
+    #     if flag[1] is None or flag[1] == "False":
+    #         return False
+    #     if isinstance(flag[1], str) and (flag[1] != "True"):
+    #         raise UsageError(
+    #             f"incorected type for {flag[0]} allowed [True | False]")
+    #     return bool(flag[1])
 
-    @staticmethod
-    def validate_dataset(data: Tuple[str, dict | None]
-                         ) -> Dict[str, Any] | None:
-        if not isinstance(data[1], dict):
-            raise UsageError("dataset is not valid")
-        if len(data[1]) < 1:
-            raise UsageError("dataset is empty")
-        return data[1]
+    # @staticmethod
+    # def validate_dataset(data: Tuple[str, dict | None]
+    #                      ) -> Dict[str, Any] | None:
+    #     if not isinstance(data[1], dict):
+    #         raise UsageError("dataset is not valid")
+    #     if len(data[1]) < 1:
+    #         raise UsageError("dataset is empty")
+    #     return data[1]
 
     @staticmethod
     @api_view(['GET'])
     def index(req) -> Response:
         try:
-            vector: bool | None = Controller.validate_flags(
-                ('vector', req.data.get('vector'))
-            )
-            hybrid: bool | None = Controller.validate_flags(
-                ('hybrid', req.data.get('hybrid'))
-            )
-            size: int = Controller.validate_numeric((
-                    "max_chunk_size",
-                    req.data.get('max_chunk_size'),
-                    2000
-                 )) or 2000
-
-            if (vector is True and hybrid is True):
-                raise UsageError(
-                    "must use only one flag ['vector' | 'hybrid']")
+            validator: IndexSerializer = IndexSerializer(data=req.data)
+            if not validator.is_valid():
+                return Response({
+                    "errors": validator.errors
+                }, status=status.HTTP_203_NON_AUTHORITATIVE_INFORMATION)
+            size: int = validator._validated_data.get('max_chunk_size')
+            vector: bool = validator._validated_data.get('vector')
+            hybrid: bool = validator._validated_data.get('hybrid')
 
             Chunker(max_size=size)
             if (hybrid is True):
@@ -104,21 +97,16 @@ class Controller:
     @api_view(['POST'])
     def search(req) -> Response:
         try:
-            vector: bool | None = Controller.validate_flags(
-                ('vector', req.data.get('vector'))
-            )
-            hybrid: bool | None = Controller.validate_flags(
-                ('hybrid', req.data.get('hybrid'))
-            )
-            query: str = Controller.validate_record(
-                ("query", req.data.get('query'))
-            )
-            k: int = Controller.validate_numeric(
-                ('k', req.data.get('k'), 1)
-            ) or 5
-            if (vector is True and hybrid is True):
-                raise UsageError(
-                    "must use only one flag ['vector' | 'hybrid']")
+            validator: SearchSerializer = SearchSerializer(data=req.data)
+            if not validator.is_valid():
+                return Response({
+                    "errors": validator.errors
+                }, status=status.HTTP_203_NON_AUTHORITATIVE_INFORMATION)
+            vector: bool = validator._validated_data.get('vector')
+            hybrid: bool = validator._validated_data.get('hybrid')
+            query: str = validator._validated_data.get('query')
+            k: int = validator._validated_data.get('k')
+
             if (hybrid is True):
                 ind: HybridIndexer = HybridIndexer()
             elif (vector is True):
@@ -158,23 +146,18 @@ class Controller:
     @api_view(['POST'])
     def search_dataset(req) -> Response:
         try:
-            vector: bool | None = Controller.validate_flags(
-                ('vector', req.data.get('vector'))
+            validator: SearchDatasetSerializer = SearchDatasetSerializer(
+                data=req.data
             )
-            hybrid: bool | None = Controller.validate_flags(
-                ('hybrid', req.data.get('hybrid'))
-            )
-            k: int = Controller.validate_numeric(
-                ('k', req.data.get('k'), 1)
-            ) or 5
-            dataset: Dict[str, List[dict]] = Controller.validate_dataset(
-                ('dataset', req.data.get('dataset'))
-            )
-            if (not dataset.get('rag_questions')):
-                raise UsageError("given dataset doesnt contain rag_questions")
-            if (vector is True and hybrid is True):
-                raise UsageError(
-                    "must use only one flag ['vector' | 'hybrid']")
+            if not validator.is_valid():
+                return Response({
+                    "errors": validator.errors
+                }, status=status.HTTP_203_NON_AUTHORITATIVE_INFORMATION)
+            vector: bool = validator._validated_data.get('vector')
+            hybrid: bool = validator._validated_data.get('hybrid')
+            dataset: Dict[str, List[dict]] = (
+                validator._validated_data.get('dataset'))
+            k: int = validator._validated_data.get('k')
 
             if (hybrid is True):
                 indexer: HybridIndexer = HybridIndexer()
@@ -202,21 +185,16 @@ class Controller:
     @api_view(['POST'])
     def answer(req) -> Response:
         try:
-            vector: bool | None = Controller.validate_flags(
-                ('vector', req.data.get('vector'))
-            )
-            hybrid: bool | None = Controller.validate_flags(
-                ('hybrid', req.data.get('hybrid'))
-            )
-            k: int = Controller.validate_numeric(
-                ('k', req.data.get('k'), 1)
-            ) or 5
-            query: str = Controller.validate_record(
-                ('query', req.data.get('query'))
-            )
-            if (vector is True and hybrid is True):
-                raise UsageError(
-                    "must use only one flag ['vector' | 'hybrid']")
+            validator: AnswerSerializer = AnswerSerializer(data=req.data)
+            if not validator.is_valid():
+                return Response({
+                    "errors": validator.errors
+                }, status=status.HTTP_203_NON_AUTHORITATIVE_INFORMATION)
+
+            query: str = validator._validated_data.get('query')
+            hybrid: bool = validator._validated_data.get('hybrid')
+            vector: bool = validator._validated_data.get('vector')
+            k: int = validator._validated_data.get('k')
 
             if (hybrid is True):
                 ind: HybridIndexer = HybridIndexer()
@@ -259,22 +237,19 @@ class Controller:
     @api_view(['POST'])
     def answer_dataset(req) -> Response:
         try:
-            src: dict = Controller.validate_dataset(
-                ('search_results', req.data)
+            validator: AnswerDatasetSerializer = (
+                AnswerDatasetSerializer(data=req.data)
             )
-            if len(src.get('search_results')) == 0:
-                return Response
-            try:
-                obj: StudentSearchResults = (
-                    StudentSearchResults.model_validate(src))
-            except ValidationError as e:
-                err: ErrorDetails = e.errors()[0]
-                mess: str = (f"{err['type']} {err['loc'][0]}, {err['msg']} "
-                             "on data source")
-                raise DataValidation(mess)
+            if not validator.is_valid():
+                return Response({
+                    "errors": validator.errors
+                }, status=status.HTTP_203_NON_AUTHORITATIVE_INFORMATION)
+            src: StudentSearchResults = (
+                validator._validated_data.get('search_results'))
+
             data: List[MinimalAnswer] = []
             agent: Agent = Agent()
-            with tqdm(obj.search_results,
+            with tqdm(src.search_results,
                       desc="Answering", unit=" Qestion") as update:
                 for ele in update:
                     res = agent.inference(ele.retrieved_sources, ele.question)
@@ -288,7 +263,7 @@ class Controller:
                     )
             res = StudentSearchResultsAndAnswer(
                 search_results=data,
-                k=obj.k
+                k=src.k
             )
             return Response(res.model_dump(), status=status.HTTP_200_OK)
 
@@ -296,21 +271,3 @@ class Controller:
             return Response({
                 "error": e.__str__()
             }, status=status.HTTP_404_NOT_FOUND)
-
-    @staticmethod
-    @api_view(['POST'])
-    def test(req):
-        try:
-            validator = SearchSerializer(data=req.data)
-            if not validator.is_valid():
-                return Response({
-                    "errors": validator.errors
-                })
-            print(validator._validated_data)
-            return Response({
-                "body": "done"
-            })
-        except ValidationError as e:
-            return Response({
-                "errors": e
-            })
