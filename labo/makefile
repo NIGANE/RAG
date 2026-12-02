@@ -41,6 +41,7 @@ answer:
 
 clean:
 	@rm -rf src/__pycache__
+	@rm -rf src/*/__pycache__
 
 clean-all: clean
 	@rm -rf data/process 
