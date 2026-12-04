@@ -34,14 +34,17 @@ def main():
             'runserver': ctr.api,
         })
     except UsageError as e:
-        print(f"{e.__class__.__name__}: {e}")
+        print(f"{e.__class__.__name__}: {e}", file=sys.stderr)
     #     hints()
         sys.exit(1)
     except DataValidation as e:
-        print(f"{e.__class__.__name__}: {e}")
+        print(f"{e.__class__.__name__}: {e}", file=sys.stderr)
         sys.exit(1)
+    except TypeError as e:
+        if "multiple values for argument" in str(e) or "unexpected keyword argument" in str(e):
+            print(f"{e.__class__.__name__}: Invalid arguments")
     except BaseException as e:
-        print(f"{e.__class__.__name__}: {e}")
+        print(f"{e.__class__.__name__}: {e}", file=sys.stderr)
         sys.exit(1)
 
 

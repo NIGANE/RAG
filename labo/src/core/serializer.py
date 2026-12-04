@@ -8,7 +8,7 @@ from pydantic import ValidationError as PydanticError
 
 
 class IndexSerializer(Serializer):
-    max_chunk_size: int = IntegerField(min_value=2000,
+    max_chunk_size: int = IntegerField(min_value=1, max_value=2000,
                                        default=2000)
     vector: bool = BooleanField(default=False)
     hybrid: bool = BooleanField(default=False)

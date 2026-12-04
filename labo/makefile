@@ -1,5 +1,5 @@
 RUN = uv run python3 -m src
-K = --k 5
+K = --k 3
 query = "What is the return type annotation for the \
 		_apply_matches function in vLLM's multimodal \
 		processing module?"
@@ -24,7 +24,7 @@ search_dataset:
 	$(RUN) search_dataset \
 	--dataset_path data/datasets/UnansweredQuestions/dataset_code_public.json \
 	$(K) \
-	--save_directory data/output/dataset_code_public.json --vector --hybrid
+	--save_directory data/output/dataset_code_public.json 
 
 search:
 	$(RUN) search \

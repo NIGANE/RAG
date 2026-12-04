@@ -36,11 +36,12 @@ class Controller:
         for n in numbers:
             if (isinstance(n[1], str) and not n[1].isnumeric()):
                 raise UsageError(
-                    f"arg '{n[0]}' is not an integer")
-            if (isinstance(n[1], int) and n[1] < n[2]):
+                    f"arg '{n[0]}' is not an integer got '{n[1]}'")
+            if (len(n) > 2 and isinstance(n[1], int) and
+                    (n[1] > n[2] or n[1] <= 0)):
                 raise UsageError(
                     f"'{n[0]}' must be valid integer with "
-                    f"the range  '{n[0]} >= {n[2]}'")
+                    f"the range  '0 < {n[0]} <= {n[2]}'")
             if (isinstance(n[1], bool)):
                 raise UsageError(
                     f"missing 1 optional argument value '--{n[0]}'?")
@@ -49,18 +50,20 @@ class Controller:
     def fetch_json(path: Path) -> Any:
         if (not path.exists()):
             raise FileNotFoundError(f"file not found '{path}'")
+        if path.is_dir():
+            raise UsageError(f"'{path.__str__()}' is a directory")
         try:
             with open(path, 'r') as f:
                 return json.load(f)
         except Exception as e:
-            raise Error(e)
+            raise UsageError(e)
 
     @staticmethod
     def index(path: Path, hybrid: str = '', vector: str = '',
               max_chunk_size: int = 2000
               ) -> None:
         Controller.validate_numeric(
-            ("max_chunk_size", max_chunk_size, 1)
+            ("max_chunk_size", max_chunk_size, 2000)
         )
         if isinstance(vector, str) and len(vector) > 0:
             raise UsageError(f"unkonwn argument '{vector}'")
@@ -88,7 +91,7 @@ class Controller:
             ("query", query)
         )
         Controller.validate_numeric(
-            ("k", k, 1)
+            ("k", k)
         )
         if (isinstance(hybrid, str) and len(hybrid) > 0):
             raise UsageError(f"unknown argument '{hybrid}'")
@@ -137,7 +140,7 @@ class Controller:
             ("save_directory", save_directory)
         )
         Controller.validate_numeric(
-            ('k', k, 1)
+            ('k', k)
         )
         if (isinstance(hybrid, str) and len(hybrid) > 0):
             raise UsageError(f"unknown argument '{hybrid}'")
@@ -150,8 +153,8 @@ class Controller:
             raise UsageError(f"the feeded file is empty '{src}'")
         if (not data.get('rag_questions')):
             raise UsageError(
-                'given file doesnt contain rag_questions'
-                f"{src}")
+                'the given file does not contain rag_questions'
+                f" {src}")
         if (hybrid is True and vector is True):
             raise UsageError("must use only one flag [--hybrid | --vector]")
 
@@ -180,7 +183,7 @@ class Controller:
         if (query == ''):
             raise UsageError("missing 1 required positional argument 'qeury'")
         Controller.validate_numeric(
-            ("k", k, 1)
+            ("k", k)
         )
         if (isinstance(hybrid, str) and len(hybrid) > 0):
             raise UsageError(f"unknown argument '{hybrid}'")

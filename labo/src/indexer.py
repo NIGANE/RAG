@@ -18,8 +18,8 @@ class Indexer():
         self.tokens: List[List[str]] = []
         self.chunks: List[Tuple[MinimalSource, str]] = []
         self.res_file_name: str = "bm25_index.pkl"
-        self.dataset_file: str = 'dataset_docs_public.json'
-        self.dataset_answer_file: str = "answer_dataset_docs_public.json"
+        self.dataset_file: str = 'dataset_public.json'
+        self.dataset_answer_file: str = "answer_dataset_public.json"
         self.dest: Path = Path(dest)
         self.t_freq: List[Dict[str, int]] = []
         self.doc_freq: Dict[str, int] = {}
@@ -52,7 +52,7 @@ class Indexer():
     def split(self, src: str) -> List[str]:
         res: List[str] = []
         buffer: List[str] = []
-        src = src.strip()
+        src = str(src).strip()
         num = False
         for i, e in enumerate(src):
             if (e.isalnum()):
