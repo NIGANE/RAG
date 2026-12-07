@@ -48,4 +48,4 @@ clean-all: clean
 	@rm -rf data/output
 
 test:
-	@uv run python3 test.py
+	python3 test.py

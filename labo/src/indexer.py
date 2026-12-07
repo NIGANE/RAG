@@ -63,6 +63,8 @@ class Indexer():
                         buffer = []
                     buffer.append(str(e))
                     num = True
+                    if (i == len(src) - 1) and buffer:
+                        res.append("".join(buffer))
                     continue
                 if (num):
                     num = False
