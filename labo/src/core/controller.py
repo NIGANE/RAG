@@ -1,6 +1,6 @@
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
-from typing import Tuple, Optional, List, Dict, Any
+from typing import Tuple, Optional, List, Dict
 from src.error import UsageError, DataValidation
 from src.chunker import Chunker
 from src.lexical_index import LexicalIndexer

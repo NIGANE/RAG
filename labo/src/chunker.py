@@ -34,9 +34,11 @@ class Chunker:
     @staticmethod
     def changed_file(old_mtime: float, file_path: str
                      ) -> bool:
+        """ check if the file_path is changed compared to given old_mtime"""
         return (old_mtime != Chunker.get_file_mtime(file_path))
 
     def discover_files(self) -> Path:
+        """ discover all file on branch tree """
 
         supported_extensions = {".py", ".md", ".rst", ".txt", ".mdx"}
         discoverd: List[Tuple[str, str]] = []
@@ -72,7 +74,7 @@ class Chunker:
             except (ValidationError, Error):
                 self.discovered_files = discoverd
             else:
-                self.discovered_files = self.filter_files(old_file, discoverd)
+                self.discovered_files = self.filter_files(old_data, discoverd)
                 for f in discoverd:
                     if f not in self.discovered_files:
                         ut_files[f[0]] = old_data.ut_files[f[0]]
@@ -147,6 +149,8 @@ class Chunker:
 
     def chunk_document(self, file: str, content: str, max_size: int = 2000
                        ) -> List[Tuple[MinimalSource, str]]:
+        """ identify the chunk approach depanding on file type """
+
         ext: str = Path(file).suffix.lower()
         chunks = []
         if ext == ".py":
@@ -155,7 +159,6 @@ class Chunker:
             chunks = self.regular_chunker(file, content, max_size)
         else:
             chunks = self.blind_chunker(file, content, 0, max_size)
-        self.chunks = [*chunks, *self.chunks]
         return chunks
 
     def regular_chunker(
@@ -281,26 +284,27 @@ class Chunker:
         return ''
 
     def filter_files(self, old_load: ChunkResuls, new: List[Tuple[str, str]]):
+        """ filter new discoverd files (changed, new) from old loaded files"""
+
         res: List[Tuple[str, str]] = []
         for f in new:
             if (f[0] in old_load.ut_files.keys()
                     and self.changed_file(old_load.ut_files[f[0]], f[0])):
                 res.append(f)
             else:
-                old: Tuple[MinimalSource, str] | None = self.get_source(
+                old: List[Tuple[MinimalSource, str]] = self.get_source(
                     old_load.chunks, f[0])
-                if (old is not None):
-                    self.chunks.append(old)
+                if (len(old) > 0):
+                    self.chunks.extend(old)
         res.extend([f for f in new if f[0] not in old_load.ut_files.keys()])
 
         return res
 
     def get_source(self, chunks: List[Tuple[MinimalSource, str]],
-                   path: str) -> Tuple[MinimalSource, str] | None:
-        for el in chunks:
-            if el[0].file_path == path:
-                return el
-        return None
+                   path: str) -> List[Tuple[MinimalSource, str]]:
+        """ get all sources belongs to the file path that havent changed """
+
+        return [e for e in chunks if path == e[0].file_path]
 
     @staticmethod
     def get_chunk(obj: MinimalSource):

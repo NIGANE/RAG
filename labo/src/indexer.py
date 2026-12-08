@@ -53,17 +53,19 @@ class Indexer():
         res: List[str] = []
         buffer: List[str] = []
         src = str(src).strip()
+        term: List[str] = []
         num = False
         for i, e in enumerate(src):
             if (e.isalnum()):
                 if e.isnumeric():
                     if (buffer and not num and i > 0
-                            and not src[i - 1].isalnum()):
+                            and not src[i - 1].isnumeric()):
                         res.append("".join(buffer))
                         buffer = []
+                    term.append(e.lower())
                     buffer.append(str(e))
                     num = True
-                    if (i == len(src) - 1) and buffer:
+                    if i == len(src) - 1 and buffer:
                         res.append("".join(buffer))
                     continue
                 if (num):
@@ -72,11 +74,13 @@ class Indexer():
                         res.append("".join(buffer))
                     buffer = []
                 if e.isupper():
+                    term.append(e.lower())
                     if buffer and i > 0 and src[i - 1].islower():
                         res.append("".join(buffer))
                         buffer = []
                     buffer.append(e.lower())
                 else:
+                    term.append(e.lower())
                     buffer.append(e.lower())
                 if (i == len(src) - 1):
                     if (buffer):
@@ -84,7 +88,12 @@ class Indexer():
             else:
                 if (buffer):
                     res.append("".join(buffer))
+                if (term and "".join(term) not in res):
+                    res.append("".join(term).lower())
+                term = []
                 buffer = []
+        if (term and "".join(term) not in res):
+            res.append("".join(term).lower())
         return res
 
     @lru_cache(maxsize=20)
