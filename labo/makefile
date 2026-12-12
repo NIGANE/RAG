@@ -54,6 +54,7 @@ clean:
 clean-all: clean
 	@rm -rf data/process 
 	@rm -rf data/output
+	@rm -rf .venv
 
 test:
 	python3 test.py
@@ -75,3 +76,8 @@ m_docs:
 		data/output/dataset_docs_public.json \
 		data/datasets/AnsweredQuestions/dataset_docs_public.json \
 		$(K)
+
+lint:
+	flake8 . && mypy . --warn-return-any \
+	--warn-unused-ignores --ignore-missing-imports --disallow-untyped-defs \
+	--check-untyped-defs

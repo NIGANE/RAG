@@ -5,7 +5,7 @@ import numpy as np
 from src.indexer import Indexer
 from src.chunker import Chunker
 from typing import List, Dict, Tuple, Any
-from src.types import BM25Index, RagQuestion, SearchResults, ChunkResuls
+from src.datatype import BM25Index, RagQuestion, SearchResults, ChunkResuls
 from sentence_transformers import SentenceTransformer
 from src.models import (MinimalSource,
                         StudentSearchResults, MinimalSearchResults)

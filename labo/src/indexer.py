@@ -1,5 +1,5 @@
 from src.models import StudentSearchResults
-from src.types import BM25Index
+from src.datatype import BM25Index
 from src.chunker import MinimalSource, Error
 from typing import List, Tuple, Dict, Optional, Any
 from collections import Counter

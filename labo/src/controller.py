@@ -1,11 +1,11 @@
 from src.models import (StudentSearchResults, MinimalSource,
                         MinimalAnswer, StudentSearchResultsAndAnswer)
 from typing import Dict, List, Optional, Any, Tuple
-from src.error import Error, DataValidation
+from src.error import DataValidation
 from src.indexer import BM25Index
 from pydantic_core import ErrorDetails
 from pydantic import ValidationError
-from src.types import RagQuestion
+from src.datatype import RagQuestion
 from src.error import UsageError
 from src.chunker import Chunker
 from src.agent import Agent

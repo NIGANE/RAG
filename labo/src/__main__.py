@@ -41,7 +41,8 @@ def main():
         print(f"{e.__class__.__name__}: {e}", file=sys.stderr)
         sys.exit(1)
     except TypeError as e:
-        if "multiple values for argument" in str(e) or "unexpected keyword argument" in str(e):
+        if ("multiple values for argument" in str(e)
+                or "unexpected keyword argument" in str(e)):
             print(f"{e.__class__.__name__}: Invalid arguments")
     except BaseException as e:
         print(f"{e.__class__.__name__}: {e}", file=sys.stderr)

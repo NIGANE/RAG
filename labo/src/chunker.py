@@ -1,7 +1,7 @@
 from src.models import MinimalSource
 from pydantic import ValidationError
 from typing import List, Tuple, Any, Dict
-from src.types import ChunkResuls
+from src.datatype import ChunkResuls
 from src.error import Error
 from pathlib import Path
 from tqdm import tqdm

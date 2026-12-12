@@ -7,7 +7,7 @@ from src.lexical_index import LexicalIndexer
 from src.hybrid_index import HybridIndexer
 from src.vector_index import VectorIndexer
 from pathlib import Path
-from src.types import BM25Index
+from src.datatype import BM25Index
 from src.controller import Controller as ctr
 from src.models import (MinimalSource, MinimalAnswer, StudentSearchResults,
                         StudentSearchResultsAndAnswer)

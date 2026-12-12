@@ -1,5 +1,5 @@
 from src.models import StudentSearchResults, MinimalSearchResults
-from src.types import BM25Index, RagQuestion, SearchResults, ChunkResuls
+from src.datatype import BM25Index, RagQuestion, SearchResults, ChunkResuls
 from src.chunker import MinimalSource, Error, Chunker
 from typing import List, Tuple, Dict, Optional, Any
 from src.indexer import Indexer
