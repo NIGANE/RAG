@@ -13,7 +13,8 @@ runserver:
 evaluate:
 	$(RUN) evaluate \
 	--student_search_results_path  data/output/dataset_code_public.json \
-	--dataset_path data/datasets/AnsweredQuestions/dataset_code_public.json
+	--dataset_path data/datasets/AnsweredQuestions/dataset_code_public.json \
+	$(K)
 
 answer_dataset:
 	$(RUN) answer_dataset \
@@ -54,7 +55,7 @@ clean:
 clean-all: clean
 	@rm -rf data/process 
 	@rm -rf data/output
-	@rm -rf .venv
+# 	@rm -rf .venv
 
 test:
 	python3 test.py
@@ -81,3 +82,6 @@ lint:
 	flake8 . && mypy . --warn-return-any \
 	--warn-unused-ignores --ignore-missing-imports --disallow-untyped-defs \
 	--check-untyped-defs
+
+ev:
+	$(MAKE) evaluate

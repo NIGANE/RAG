@@ -18,6 +18,7 @@ from src.vector_index import VectorIndexer
 import sys
 import os
 from django.core.management import execute_from_command_line
+from src.evaluator import Evaluator
 
 
 class Controller:
@@ -32,13 +33,17 @@ class Controller:
                     f"missing 1 required positional argument '{p[0]}'")
 
     @staticmethod
-    def validate_numeric(*numbers: Tuple[str, int | str | None, int]) -> None:
+    def validate_numeric(*numbers: Tuple[str, int | str, None | int]) -> None:
         for n in numbers:
             if (isinstance(n[1], str) and not n[1].isnumeric()):
                 raise UsageError(
                     f"arg '{n[0]}' is not an integer got '{n[1]}'")
-            if (len(n) > 2 and isinstance(n[1], int) and
-                    (n[1] > n[2] or n[1] <= 0)):
+            if (isinstance(n[1], int) and n[1] < 0):
+                raise UsageError(
+                    f"invalid value, expected positive integer got'{n[1]}'"
+                )
+            if (len(n) > 2 and isinstance(n[1], int) and n[2] is not None and
+                    (n[1] > n[2] or n[1] < 0)):
                 raise UsageError(
                     f"'{n[0]}' must be valid integer with "
                     f"the range  '0 < {n[0]} <= {n[2]}'")
@@ -91,7 +96,7 @@ class Controller:
             ("query", query)
         )
         Controller.validate_numeric(
-            ("k", k)
+            ("k", k, None)
         )
         if (isinstance(hybrid, str) and len(hybrid) > 0):
             raise UsageError(f"unknown argument '{hybrid}'")
@@ -140,7 +145,7 @@ class Controller:
             ("save_directory", save_directory)
         )
         Controller.validate_numeric(
-            ('k', k)
+            ('k', k, None)
         )
         if (isinstance(hybrid, str) and len(hybrid) > 0):
             raise UsageError(f"unknown argument '{hybrid}'")
@@ -183,7 +188,7 @@ class Controller:
         if (query == ''):
             raise UsageError("missing 1 required positional argument 'qeury'")
         Controller.validate_numeric(
-            ("k", k)
+            ("k", k, None)
         )
         if (isinstance(hybrid, str) and len(hybrid) > 0):
             raise UsageError(f"unknown argument '{hybrid}'")
@@ -268,26 +273,17 @@ class Controller:
 
     @staticmethod
     def evaluate(student_search_results_path: str = '',
-                 dataset_path: str = ''):
+                 dataset_path: str = '', k: int = 5):
         Controller.validate_paths(
             ("student_search_results_path", student_search_results_path),
             ("dataset_path", dataset_path)
         )
-        student_sr = Controller.fetch_json(Path(student_search_results_path))
-        source_of_truth = Controller.fetch_json(Path(dataset_path))
-        if (not student_sr):
-            raise ValueError("Student resutls file found empty!")
-        if (not source_of_truth):
-            raise ValueError("Dataset file is empty")
-        try:
-            obj: StudentSearchResults = StudentSearchResults.model_validate(
-                student_sr)
-        except ValidationError as e:
-            err: ErrorDetails = e.errors()[0]
-            raise DataValidation(f"{err['type']} {err['loc'][0]}, {err['msg']}"
-                                 + " on data source -> " +
-                                 f"{student_search_results_path}")
-        pass
+        Controller.validate_numeric(
+            ('k', k, None)
+        )
+        evaluator: Evaluator = Evaluator(Path(student_search_results_path),
+                                         Path(dataset_path), k)
+        evaluator.run()
 
     @staticmethod
     def api(*args):
