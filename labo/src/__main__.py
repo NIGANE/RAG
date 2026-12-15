@@ -1,26 +1,20 @@
-from src.error import UsageError, DataValidation
-from src.controller import Controller as ctr
 from pathlib import Path
-from typing import List
-import fire
+from importlib.util import find_spec
+from typing import List, Callable, Any
 import sys
 
 
-def hints():
-    print("Usage: ...")
-
-
 class Wrapper:
-    def __init__(self, func, *args, **kwargs):
+    def __init__(self, func: Callable, *args: Any, **kwargs: Any) -> None:
         self.func = func
         self.args = args
         self.kwargs = kwargs
 
     @property
-    def __name__(self):
+    def __name__(self) -> str:
         return self.func.__name__
 
-    def __call__(self, *args, **kwargs):
+    def __call__(self, *args: Any, **kwargs: Any) -> Any:
         return self.func(
             *self.args,
             *args,
@@ -28,9 +22,17 @@ class Wrapper:
         )
 
 
-def main():
+def main() -> None:
     data_path = Path("data")
     try:
+        err: Callable = lambda name: f"Missing module '{name}'"
+        for n in ("pydantic", "django", "fire",
+                  "torch", "tqdm", "transformers"):
+            if not module(n):
+                raise ModuleNotFoundError(err(n))
+        from src.error import UsageError
+        from src.controller import Controller as ctr
+        import fire
         allowed_actions: List[str] = [
             'index', 'search', 'search_dataset', 'answer',
             'answer_dataset', 'evaluate', 'runserver'
@@ -50,13 +52,6 @@ def main():
             "evaluate": ctr.evaluate,
             'runserver': ctr.api,
         })
-    except UsageError as e:
-        print(f"{e.__class__.__name__}: {e}", file=sys.stderr)
-    #     hints()
-        sys.exit(1)
-    except DataValidation as e:
-        print(f"{e.__class__.__name__}: {e}", file=sys.stderr)
-        sys.exit(1)
     except TypeError as e:
         if ("multiple values for argument" in str(e)
                 or "unexpected keyword argument" in str(e)):
@@ -67,4 +62,9 @@ def main():
         sys.exit(1)
 
 
-main()
+def module(name: str) -> bool:
+    return bool(find_spec(name))
+
+
+if __name__ == '__main__':
+    main()

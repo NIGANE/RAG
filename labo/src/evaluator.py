@@ -34,6 +34,7 @@ class Evaluator:
         print("Total number of questions: ", len(source_truth.rag_questions))
         print("Total number of questions with student sources: ",
               len(search_res.search_results))
+        print()
         print("Evaluation Results", "=" * 30, sep="\n")
         print("Question evaluated:  ", len(source_truth.rag_questions))
         recall_01: float = self.recall(search_res, source_truth, 1)

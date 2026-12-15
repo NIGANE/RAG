@@ -4,7 +4,7 @@ import os
 import sys
 
 
-def main():
+def main() -> None:
     """Run administrative tasks."""
     # print("Running API server for RAG project...")
     os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'core.settings')

@@ -33,9 +33,9 @@ class LexicalIndexer(Indexer):
                 self.chunks, desc="Tokenizing",
                 unit=" chunks"
                 ) as group:
-            for e in group:
-                self.tokens.append(self.split(e[1]))
-                data.append(e[1])
+            for chunk in group:
+                self.tokens.append(self.split(chunk[1]))
+                data.append(chunk[1])
         self.t_freq: List[Dict[str, int]] = self.term_frequency(self.tokens)
         self.doc_freq: Dict[str, int] = self.doc_frequency(self.tokens)
         self.len: Tuple[List[int], float] = self.lenth(self.tokens)
@@ -56,7 +56,7 @@ class LexicalIndexer(Indexer):
         return self.save()
 
     def search_multy(self, data: Dict[str, List[RagQuestion]],
-                     ind: BM25Index, k: int = 5):
+                     ind: BM25Index, k: int = 5) -> Path:
 
         res: List[SearchResults] = []
 

@@ -22,12 +22,15 @@ EXPECTED_TOKENS = [
     ["max", "retry", "count", "5"],
     ["def", "run", "validation", "self", "data", "serializers", "empty"],
     ["src", "rag", "hybrid", "search", "py", "142"],
-    ["global", "void", "vector", "add", "const", "float", "a", "float", "c", "int", "n"],
+    ["global", "void", "vector", "add", "const", "float", "a",
+     "float", "c", "int", "n"],
     ["all", "minilm", "l6", "v2"],
-    ["vllm", "gpu", "memory", "utilization", "0", "85", "max", "model", "len", "8192"],
+    ["vllm", "gpu", "memory", "utilization", "0", "85", "max",
+     "model", "len", "8192"],
     ["if", "not", "query", "strip", "or", "top", "k", "0"],
     ["raise", "serializers", "validationerror", "dict", "errors"],
-    ["192", "168", "1", "10", "8080", "api", "v1", "search", "q", "bm25", "k", "3"],
+    ["192", "168", "1", "10", "8080", "api", "v1", "search", "q",
+     "bm25", "k", "3"],
     [],
 ]
 

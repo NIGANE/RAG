@@ -22,12 +22,12 @@ class Agent:
                   ) -> Dict[str, str]:
 
         return self._inference(
-            (
+            tuple(
                 (e.file_path, e.first_character_index, e.last_character_index)
                 for e in contexts
-             ),
+            ),
             query
-            )
+        )
 
     @lru_cache(maxsize=20)
     def _inference(self, contexts: Tuple[Tuple[str, int, int]], query: str
@@ -77,7 +77,8 @@ class Agent:
         return output
 
     @staticmethod
-    def build_messsages(question: str, formatted_context: str):
+    def build_messsages(question: str, formatted_context: str
+                        ) -> List[Dict[str, str]]:
         system_instruction = (
             "You are an expert coding and documentation assistant. "
             "Answer the user's question accurately based ONLY on the provided"
@@ -102,7 +103,7 @@ class Agent:
     @staticmethod
     def construct_prompt(question: str,
                          search_result: Tuple[Tuple[str, int, int]],
-                         tokenizer: Any) -> str:
+                         tokenizer: Any) -> Any:
         formatted_context = Agent.build_format_context(search_result)
         messages = Agent.build_messsages(question, formatted_context)
 

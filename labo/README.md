@@ -11,7 +11,4 @@
 
  ## To-do:
  - achieve 80% on docs and 50% on code DONE
- - report ImportErrors
  - make Docstrings
- - evaluation Command
- - usage Map for the command line

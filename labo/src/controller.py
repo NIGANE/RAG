@@ -22,7 +22,7 @@ from src.evaluator import Evaluator
 
 
 class Controller:
-    def __init__(self):
+    def __init__(self) -> None:
         pass
 
     @staticmethod
@@ -67,6 +67,20 @@ class Controller:
     def index(path: Path, hybrid: str = '', vector: str = '',
               max_chunk_size: int = 2000
               ) -> None:
+        """Ingest and index documents using the selected indexing strategy.
+
+        Args:
+            hybrid (str): Flag indicating whether to use hybrid indexing.
+                Defaults to an empty string.
+            vector (str): Flag indicating whether to use vector indexing.
+                Defaults to an empty string.
+            max_chunk_size (int): Maximum size allowed for each text chunk.
+                Defaults to 2000.
+
+        Returns:
+            None: Completes the ingestion and indexing process, then prints
+                the directory where the generated indices are saved.
+        """
         Controller.validate_numeric(
             ("max_chunk_size", max_chunk_size, 2000)
         )
@@ -78,12 +92,13 @@ class Controller:
             raise UsageError("must use only one flag [--hybrid | --vector]")
 
         Chunker(str(path / 'raw'), max_size=max_chunk_size)
+        indexer: HybridIndexer | VectorIndexer | LexicalIndexer
         if (hybrid is True):
-            indexer: HybridIndexer = HybridIndexer()
+            indexer = HybridIndexer()
         elif vector is True:
-            indexer: VectorIndexer = VectorIndexer()
+            indexer = VectorIndexer()
         else:
-            indexer: LexicalIndexer = LexicalIndexer()
+            indexer = LexicalIndexer()
         dest: Path = indexer.tokenize_chunks()
         if (not dest):
             return Controller.index(path, hybrid, vector, max_chunk_size)
@@ -106,12 +121,13 @@ class Controller:
             raise UsageError("must use only one flag [--hybrid | --vector]")
 
         ps_path: Path = path / 'process'
+        ind: HybridIndexer | VectorIndexer | LexicalIndexer
         if (hybrid is True):
-            ind: HybridIndexer = HybridIndexer(str(ps_path))
+            ind = HybridIndexer(str(ps_path))
         elif (vector is True):
-            ind: VectorIndexer = VectorIndexer()
+            ind = VectorIndexer()
         else:
-            ind: LexicalIndexer = LexicalIndexer(str(ps_path))
+            ind = LexicalIndexer(str(ps_path))
         loads: Optional[BM25Index] = ind.load(ps_path)
 
         if (not loads):
@@ -163,12 +179,13 @@ class Controller:
         if (hybrid is True and vector is True):
             raise UsageError("must use only one flag [--hybrid | --vector]")
 
+        indexer: HybridIndexer | VectorIndexer | LexicalIndexer
         if (hybrid is True):
-            indexer: HybridIndexer = HybridIndexer(save_directory)
+            indexer = HybridIndexer(save_directory)
         elif vector is True:
-            indexer: VectorIndexer = VectorIndexer(save_directory)
+            indexer = VectorIndexer(save_directory)
         else:
-            indexer: LexicalIndexer = LexicalIndexer(save_directory)
+            indexer = LexicalIndexer(save_directory)
 
         loads: Optional[BM25Index] = indexer.load(path / 'process')
         if (not loads):
@@ -198,12 +215,13 @@ class Controller:
             raise UsageError("must use only one flag [--hybrid | --vector]")
 
         ps_path: Path = path / 'process'
+        ind: HybridIndexer | VectorIndexer | LexicalIndexer
         if (hybrid is True):
-            ind: HybridIndexer = HybridIndexer()
+            ind = HybridIndexer()
         elif (vector is True):
-            ind: VectorIndexer = VectorIndexer()
+            ind = VectorIndexer()
         else:
-            ind: LexicalIndexer = LexicalIndexer()
+            ind = LexicalIndexer()
         loads: Optional[BM25Index] = ind.load(ps_path)
         if (not loads):
             Controller.index(path, hybrid, vector)
@@ -232,7 +250,7 @@ class Controller:
     @staticmethod
     def answer_dataset(student_search_results_path: str = '',
                        save_directory: str = '',
-                       path: Path = Path('')):
+                       path: Path = Path('')) -> None:
 
         Controller.validate_paths(
             ("student_search_results_path", student_search_results_path),
@@ -264,16 +282,14 @@ class Controller:
                         answer=res['generated_text']
                     )
                 )
-        res = StudentSearchResultsAndAnswer(
-            search_results=data,
-            k=obj.k
-        )
-        dest: Path = agent.save(res, Path(save_directory))
+        final_results: StudentSearchResultsAndAnswer = (
+            StudentSearchResultsAndAnswer(search_results=data, k=obj.k))
+        dest: Path = agent.save(final_results, Path(save_directory))
         print(f"Saved student_search_results_and_answer to {dest}")
 
     @staticmethod
     def evaluate(student_search_results_path: str = '',
-                 dataset_path: str = '', k: int = 5):
+                 dataset_path: str = '', k: int = 5) -> None:
         Controller.validate_paths(
             ("student_search_results_path", student_search_results_path),
             ("dataset_path", dataset_path)
@@ -286,7 +302,7 @@ class Controller:
         evaluator.run()
 
     @staticmethod
-    def api(*args):
+    def api(*args: Any) -> None:
         src_dir = Path(__file__).resolve().parent
         if str(src_dir) not in sys.path:
             sys.path.insert(0, str(src_dir))

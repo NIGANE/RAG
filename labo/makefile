@@ -12,8 +12,8 @@ runserver:
 
 evaluate:
 	$(RUN) evaluate \
-	--student_search_results_path  data/output/dataset_code_public.json \
-	--dataset_path data/datasets/AnsweredQuestions/dataset_code_public.json \
+	--student_search_results_path  data/output/dataset_docs_public.json \
+	--dataset_path data/datasets/AnsweredQuestions/dataset_docs_public.json \
 	$(K)
 
 answer_dataset:
@@ -51,6 +51,7 @@ answer:
 clean:
 	@rm -rf src/__pycache__
 	@rm -rf src/*/__pycache__
+	@rm -rf .mypy_cache
 
 clean-all: clean
 	@rm -rf data/process 
@@ -58,7 +59,7 @@ clean-all: clean
 # 	@rm -rf .venv
 
 test:
-	python3 test.py
+	$(RUN) test.py
 
 moul:
 # 	$(MAKE) clean-all

@@ -1,11 +1,13 @@
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
+from rest_framework.request import Request
 from typing import Tuple, Optional, List, Dict
 from src.error import UsageError, DataValidation
 from src.chunker import Chunker
 from src.lexical_index import LexicalIndexer
 from src.hybrid_index import HybridIndexer
 from src.vector_index import VectorIndexer
+from src.datatype import RagQuestion
 from pathlib import Path
 from src.datatype import BM25Index
 from src.controller import Controller as ctr
@@ -21,66 +23,28 @@ from src.core.serializer import (SearchSerializer, IndexSerializer,
 
 
 class Controller:
-    # @staticmethod
-    # def validate_record(record: Tuple[str, str]) -> str:
-    #     if (record[1] is None or
-    #             (isinstance(record[1], str) and record[1] == "")):
-    #         raise UsageError(
-    #             f"missing 1 required positional argument '{record[0]}'")
-    #     return record[1]
-
-    # @staticmethod
-    # def validate_numeric(num: Tuple[str, str | None, int]) -> None | int:
-    #     if num[1] is None:
-    #         return None
-    #     if (isinstance(num[1], str) and not num[1].isnumeric()):
-    #         raise UsageError(
-    #             f"arg '{num[0]}' is not a valid integer given ('{num[1]}')")
-
-    #     if (int(num[1]) < num[2]):
-    #         raise UsageError(
-    #             f"'{num[0]}' must be valid integer with "
-    #             f"the range  '{num[0]} >= {num[2]}'")
-    #     return int(num[1])
-
-    # @staticmethod
-    # def validate_flags(flag: Tuple[str, str | None]) -> bool:
-    #     if flag[1] is None or flag[1] == "False":
-    #         return False
-    #     if isinstance(flag[1], str) and (flag[1] != "True"):
-    #         raise UsageError(
-    #             f"incorected type for {flag[0]} allowed [True | False]")
-    #     return bool(flag[1])
-
-    # @staticmethod
-    # def validate_dataset(data: Tuple[str, dict | None]
-    #                      ) -> Dict[str, Any] | None:
-    #     if not isinstance(data[1], dict):
-    #         raise UsageError("dataset is not valid")
-    #     if len(data[1]) < 1:
-    #         raise UsageError("dataset is empty")
-    #     return data[1]
 
     @staticmethod
     @api_view(['GET'])
-    def index(req) -> Response:
+    def index(req: Request) -> Response:
         try:
-            validator: IndexSerializer = IndexSerializer(data=req.data)
+            validator = IndexSerializer(data=req.data)
             if not validator.is_valid():
                 return Response({
                     "errors": validator.errors
                 }, status=status.HTTP_203_NON_AUTHORITATIVE_INFORMATION)
-            size: int = validator._validated_data.get('max_chunk_size')
-            vector: bool = validator._validated_data.get('vector')
-            hybrid: bool = validator._validated_data.get('hybrid')
+            size = validator._validated_data.get('max_chunk_size')
+            vector = validator._validated_data.get('vector')
+            hybrid = validator._validated_data.get('hybrid')
 
             Chunker(max_size=size)
-            if (hybrid is True):
-                indexer: HybridIndexer = HybridIndexer()
-            elif vector is True:
-                indexer: VectorIndexer = VectorIndexer()
+            indexer: HybridIndexer | VectorIndexer | LexicalIndexer
+            if hybrid:
+                indexer = HybridIndexer()
+            elif vector:
+                indexer = VectorIndexer()
             else:
-                indexer: LexicalIndexer = LexicalIndexer()
+                indexer = LexicalIndexer()
             dest: Path = indexer.tokenize_chunks()
             if (not dest):
                 raise SystemError("Internal Error")
@@ -95,7 +59,7 @@ class Controller:
 
     @staticmethod
     @api_view(['POST'])
-    def search(req) -> Response:
+    def search(req: Request) -> Response:
         try:
             validator: SearchSerializer = SearchSerializer(data=req.data)
             if not validator.is_valid():
@@ -107,17 +71,18 @@ class Controller:
             query: str = validator._validated_data.get('query')
             k: int = validator._validated_data.get('k')
 
-            if (hybrid is True):
-                ind: HybridIndexer = HybridIndexer()
-            elif (vector is True):
-                ind: VectorIndexer = VectorIndexer()
+            ind: HybridIndexer | VectorIndexer | LexicalIndexer
+            if hybrid:
+                ind = HybridIndexer()
+            elif vector:
+                ind = VectorIndexer()
             else:
-                ind: LexicalIndexer = LexicalIndexer()
+                ind = LexicalIndexer()
 
             loads: Optional[BM25Index] = ind.load(ind.dest)
             if (not loads):
                 print("no loads founded\ngenerating new index files")
-                ctr.index(ind.dest.parent, hybrid, vector)
+                ctr.index(ind.dest.parent, hybrid.__str__(), vector.__str__())
                 return Controller.search(req._request)
             sources: List[MinimalSource] = []
             bm25_scores: List[Tuple[float, int]] | None = (
@@ -125,12 +90,14 @@ class Controller:
             if (hybrid is True or vector is True) and loads.embedding is None:
                 raise UsageError("embeddings are not founded on index file")
 
-            if (hybrid is True):
-                sources = ind.hybrid_resolve(
-                    loads.embedding, bm25_scores, query, loads.chunks, k)
-            elif vector is True:
-                sources = ind.vector_search(
-                    loads.embedding, query, loads.chunks, k)
+            if isinstance(ind, HybridIndexer):
+                if bm25_scores is not None and loads.embedding is not None:
+                    sources = ind.hybrid_resolve(
+                        loads.embedding, bm25_scores, query, loads.chunks, k)
+            elif isinstance(ind, VectorIndexer):
+                if loads.embedding is not None:
+                    sources = ind.vector_search(
+                        loads.embedding, query, loads.chunks, k)
             else:
                 if bm25_scores:
                     sources = ind.fetch_query_chunks(bm25_scores, k)
@@ -144,7 +111,7 @@ class Controller:
 
     @staticmethod
     @api_view(['POST'])
-    def search_dataset(req) -> Response:
+    def search_dataset(req: Request) -> Response:
         try:
             validator: SearchDatasetSerializer = SearchDatasetSerializer(
                 data=req.data
@@ -155,19 +122,21 @@ class Controller:
                 }, status=status.HTTP_203_NON_AUTHORITATIVE_INFORMATION)
             vector: bool = validator._validated_data.get('vector')
             hybrid: bool = validator._validated_data.get('hybrid')
-            dataset: Dict[str, List[dict]] = (
+            dataset: Dict[str, List[RagQuestion]] = (
                 validator._validated_data.get('dataset'))
             k: int = validator._validated_data.get('k')
 
-            if (hybrid is True):
-                indexer: HybridIndexer = HybridIndexer()
-            elif vector is True:
-                indexer: VectorIndexer = VectorIndexer()
+            indexer: HybridIndexer | VectorIndexer | LexicalIndexer
+            if hybrid:
+                indexer = HybridIndexer()
+            elif vector:
+                indexer = VectorIndexer()
             else:
-                indexer: LexicalIndexer = LexicalIndexer()
+                indexer = LexicalIndexer()
             loads: Optional[BM25Index] = indexer.load(indexer.dest)
             if (not loads):
-                ctr.index(indexer.dest.parent, hybrid, vector)
+                ctr.index(indexer.dest.parent, hybrid.__str__(),
+                          vector.__str__())
                 return Controller.search_dataset(req)
             if (hybrid is True or vector is True) and loads.embedding is None:
                 raise UsageError("embeddings are not founded on index file")
@@ -183,7 +152,7 @@ class Controller:
 
     @staticmethod
     @api_view(['POST'])
-    def answer(req) -> Response:
+    def answer(req: Request) -> Response:
         try:
             validator: AnswerSerializer = AnswerSerializer(data=req.data)
             if not validator.is_valid():
@@ -196,15 +165,16 @@ class Controller:
             vector: bool = validator._validated_data.get('vector')
             k: int = validator._validated_data.get('k')
 
-            if (hybrid is True):
-                ind: HybridIndexer = HybridIndexer()
-            elif (vector is True):
-                ind: VectorIndexer = VectorIndexer()
+            ind: HybridIndexer | VectorIndexer | LexicalIndexer
+            if hybrid:
+                ind = HybridIndexer()
+            elif vector:
+                ind = VectorIndexer()
             else:
-                ind: LexicalIndexer = LexicalIndexer()
+                ind = LexicalIndexer()
             loads: Optional[BM25Index] = ind.load(ind.dest)
             if (not loads):
-                ctr.index(ind.dest.parent, hybrid, vector)
+                ctr.index(ind.dest.parent, hybrid.__str__(), vector.__str__())
                 return Controller.search(req._request)
             if (hybrid is True or vector is True) and loads.embedding is None:
                 raise UsageError("embeddings are not founded on index file")
@@ -212,12 +182,14 @@ class Controller:
             sources: List[MinimalSource] = []
             bm25: List[Tuple[float, int]] | None = (
                 ind.search(query) if not vector else None)
-            if (hybrid is True):
-                sources = ind.hybrid_resolve(loads.embedding, bm25, query,
-                                             loads.chunks, k)
-            elif (vector is True):
-                sources = ind.vector_search(
-                    loads.embedding, query, loads.chunks, k)
+            if (isinstance(ind, HybridIndexer)):
+                if bm25 is not None and loads.embedding is not None:
+                    sources = ind.hybrid_resolve(loads.embedding, bm25, query,
+                                                 loads.chunks, k)
+            elif (isinstance(ind, VectorIndexer)):
+                if loads.embedding is not None:
+                    sources = ind.vector_search(
+                        loads.embedding, query, loads.chunks, k)
             else:
                 if bm25:
                     sources = ind.fetch_query_chunks(bm25, k)
@@ -235,7 +207,7 @@ class Controller:
 
     @staticmethod
     @api_view(['POST'])
-    def answer_dataset(req) -> Response:
+    def answer_dataset(req: Request) -> Response:
         try:
             validator: AnswerDatasetSerializer = (
                 AnswerDatasetSerializer(data=req.data)
@@ -261,11 +233,11 @@ class Controller:
                             answer=res['generated_text']
                         )
                     )
-            res = StudentSearchResultsAndAnswer(
+            obj = StudentSearchResultsAndAnswer(
                 search_results=data,
                 k=src.k
             )
-            return Response(res.model_dump(), status=status.HTTP_200_OK)
+            return Response(obj.model_dump(), status=status.HTTP_200_OK)
 
         except (BaseException, UsageError, DataValidation) as e:
             return Response({

@@ -2,7 +2,7 @@ from rest_framework.serializers import (Serializer, ValidationError,
                                         BooleanField, CharField, ListField,
                                         DictField, IntegerField)
 from collections import defaultdict
-from typing import Dict, List
+from typing import Dict, List, Any
 from src.models import MinimalSearchResults, StudentSearchResults
 from pydantic import ValidationError as PydanticError
 
@@ -13,8 +13,8 @@ class IndexSerializer(Serializer):
     vector: bool = BooleanField(default=False)
     hybrid: bool = BooleanField(default=False)
 
-    def validate(self, attrs: Dict[str, str | int | bool]
-                 ) -> Dict[str, str | int | bool]:
+    def validate(self, attrs: Dict[str, Any]
+                 ) -> Dict[str, Any]:
         errors: dict = defaultdict()
         if attrs.get('vector') is True and attrs.get('hybrid') is True:
             errors['hybrid-vector'] = [
@@ -37,8 +37,8 @@ class SearchSerializer(Serializer):
     hybrid: bool = BooleanField(default=False)
     k: int = IntegerField(default=5)
 
-    def validate(self, attrs: Dict[str, str | int | bool]
-                 ) -> Dict[str, str | int | bool]:
+    def validate(self, attrs: Dict[str, Any]
+                 ) -> Dict[str, Any]:
         errors: dict = defaultdict()
         if attrs.get('vector') is True and attrs.get('hybrid') is True:
             errors['hybrid-vector'] = [
@@ -62,9 +62,9 @@ class SearchDatasetSerializer(Serializer):
     hybrid: bool = BooleanField(default=False)
     k: int = IntegerField(default=5)
 
-    def validate(self, attrs: Dict[str, str | int | bool]
-                 ) -> Dict[str, str | int | bool | dict]:
-        errors: dict = defaultdict()
+    def validate(self, attrs: Dict[str, Any]
+                 ) -> Dict[str, Any | dict]:
+        errors: Dict[str, list[str]] = {}
         if attrs.get('vector') is True and attrs.get('hybrid') is True:
             errors['hybrid-vector'] = [
                 "must use only one flag ['vector' | 'hybrid']"]
@@ -90,8 +90,8 @@ class AnswerSerializer(Serializer):
     hybrid: bool = BooleanField(default=False)
     k: int = IntegerField(default=5)
 
-    def validate(self, attrs: Dict[str, str | int | bool]
-                 ) -> Dict[str, str | int | bool]:
+    def validate(self, attrs: Dict[str, Any]
+                 ) -> Dict[str, Any]:
         errors: dict = defaultdict()
         if attrs.get('vector') is True and attrs.get('hybrid') is True:
             errors['hybrid-vector'] = [
@@ -114,11 +114,11 @@ class AnswerDatasetSerializer(Serializer):
                                                            child=DictField())
     k: int = IntegerField(default=5)
 
-    def validate(self, attrs: Dict[str, str | int | bool]
+    def validate(self, attrs: Dict[str, Any]
                  ) -> Dict[str, int | List[MinimalSearchResults]]:
         errors: dict = defaultdict()
-        search_res: list = attrs.get('search_results')
-        k: int = attrs.get('k')
+        search_res: Any = attrs.get('search_results')
+        k: Any = attrs.get('k')
         try:
             obj: StudentSearchResults = (
                         StudentSearchResults.model_validate(

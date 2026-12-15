@@ -3,7 +3,7 @@ from tqdm import tqdm
 import numpy as np
 from src.indexer import Indexer
 from src.chunker import Chunker
-from typing import List, Dict, Tuple, Any
+from typing import List, Dict, Tuple, Any, cast
 from src.datatype import BM25Index, RagQuestion, SearchResults, ChunkResuls
 from sentence_transformers import SentenceTransformer
 from src.models import (MinimalSource,
@@ -37,9 +37,9 @@ class VectorIndexer(Indexer):
                 self.chunks, desc="Tokenizing",
                 unit=" chunks", total=len(self.chunks) + 5
                 ) as group:
-            for e in group:
-                self.tokens.append(self.split(e[1]))
-                data.append(e[1])
+            for ch in group:
+                self.tokens.append(self.split(ch[1]))
+                data.append(ch[1])
         embedding: np.ndarray | None = self.vectorize(data)
         self.t_freq: List[Dict[str, int]] = self.term_frequency(self.tokens)
         self.doc_freq: Dict[str, int] = self.doc_frequency(self.tokens)
@@ -61,7 +61,7 @@ class VectorIndexer(Indexer):
         return self.save()
 
     def search_multy(self, data: Dict[str, List[RagQuestion]],
-                     ind: BM25Index, k: int = 5):
+                     ind: BM25Index, k: int = 5) -> Path:
 
         res: List[SearchResults] = []
         if (ind.embedding is None):
@@ -99,8 +99,9 @@ class VectorIndexer(Indexer):
         )
         return self.save_dataset()
 
-    def vector_search(self, embedding, query: str,
-                      chunks: List[MinimalSource], k: int = 5):
+    def vector_search(self, embedding: np.ndarray, query: str,
+                      chunks: List[MinimalSource], k: int = 5
+                      ) -> List[MinimalSource]:
         query_vector: np.ndarray = self.vectorize(query)
         vector_scores: np.ndarray = self.cosine_similarity(
             embedding, query_vector)
@@ -109,13 +110,16 @@ class VectorIndexer(Indexer):
         return self.last_resolved
 
     def vectorize(self, data: List[str] | str) -> np.ndarray:
-        return self.model.encode(data, convert_to_numpy=True)
+        return cast(
+            np.ndarray,
+            self.model.encode(data, convert_to_numpy=True)
+            )
 
     def cosine_similarity(self, chunk_embeddings: np.ndarray,
                           query_vector: np.ndarray) -> np.ndarray:
-        dot_products = np.dot(chunk_embeddings, query_vector)
-        query_norm = np.linalg.norm(query_vector)
-        chunk_norms = np.linalg.norm(chunk_embeddings, axis=1)
+        dot_products: Any = np.dot(chunk_embeddings, query_vector)
+        query_norm: Any = np.linalg.norm(query_vector)
+        chunk_norms: Any = np.linalg.norm(chunk_embeddings, axis=1)
 
-        scores = dot_products / (query_norm * chunk_norms + 1e-9)
+        scores: np.ndarray = dot_products / (query_norm * chunk_norms + 1e-9)
         return scores

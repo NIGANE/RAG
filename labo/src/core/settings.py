@@ -24,9 +24,9 @@ SECRET_KEY = ('django-insecure-7i#a9sw-a))d8&_0j'
               'lr@k^=-v5tm_ue082z-%5rhwyt05x*shy')
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG: bool = True
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS: list = []
 
 
 # Application definition
@@ -86,7 +86,7 @@ WSGI_APPLICATION = 'core.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
-DATABASES = {}
+DATABASES: dict = {}
 
 
 # Password validation

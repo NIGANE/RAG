@@ -40,23 +40,24 @@ class Chunker:
     def discover_files(self) -> Path:
         """ discover all file on branch tree """
 
-        supported_extensions = {".py", ".md", ".rst", ".txt", ".mdx"}
+        supported_extensions: set[str] = {".py", ".md", ".rst", ".txt", ".mdx"}
         discoverd: List[Tuple[str, str]] = []
 
-        expanded_dir = os.path.expanduser(self.src)
+        expanded_dir: str = os.path.expanduser(self.src)
         base_path: Path = Path(expanded_dir)
         if not base_path.exists():
             raise FileNotFoundError(f"Directory not found '{self.src}'")
 
         for root, _, files in os.walk(self.src):
             for file in files:
-                ext = Path(file).suffix.lower()
+                ext: str = Path(file).suffix.lower()
                 if ext in supported_extensions:
-                    full_path = os.path.join(root, file)
-                    norm_path = os.path.normpath(full_path).replace("\\", "/")
+                    full_path: str = os.path.join(root, file)
+                    norm_path: str = (os.path.normpath(full_path)
+                                      .replace("\\", "/"))
                     try:
-                        with open(full_path, "r", encoding="utf-8") as f:
-                            content = f.read()
+                        with open(full_path, "r", encoding="utf-8") as fp:
+                            content: str = fp.read()
                         if content.strip():
                             discoverd.append((norm_path, content))
                     except Exception as e:
@@ -222,6 +223,8 @@ class Chunker:
 
         for node in nodes:
             start: int = sum(len(lines[i]) for i in range(node.lineno - 1))
+            if node.end_lineno is None:
+                continue
             end: int = sum(len(lines[i]) for i in range(node.end_lineno))
 
             if (last_end != start):
@@ -262,7 +265,7 @@ class Chunker:
             return self.dest / self.exported_format
 
     @staticmethod
-    def load(dest: str) -> ChunkResuls:
+    def load(dest: str) -> Any:
         if (not Path(dest).exists()):
             raise FileNotFoundError(
                 f"chunke file not found on '{Path(dest).parent}"
@@ -273,7 +276,7 @@ class Chunker:
         except Exception as e:
             raise Error(e)
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         print("-- chunks : ", "---" * 10)
         for ch in self.chunks:
             print(f"chunk: {ch[0].file_path} ",
@@ -283,7 +286,8 @@ class Chunker:
                   sep="")
         return ''
 
-    def filter_files(self, old_load: ChunkResuls, new: List[Tuple[str, str]]):
+    def filter_files(self, old_load: ChunkResuls, new: List[Tuple[str, str]]
+                     ) -> List[Tuple[str, str]]:
         """ filter new discoverd files (changed, new) from old loaded files"""
 
         res: List[Tuple[str, str]] = []
@@ -307,7 +311,7 @@ class Chunker:
         return [e for e in chunks if path == e[0].file_path]
 
     @staticmethod
-    def get_chunk(obj: MinimalSource):
+    def get_chunk(obj: MinimalSource) -> str:
         path: Path = Path(obj.file_path)
         st: int = obj.first_character_index
         end: int = obj.last_character_index

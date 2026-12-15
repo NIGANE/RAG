@@ -4,7 +4,7 @@ from tqdm import tqdm
 import numpy as np
 from src.indexer import Indexer
 from src.chunker import Chunker
-from typing import List, Dict, Tuple, Any
+from typing import List, Dict, Tuple, Any, cast
 from src.datatype import BM25Index, RagQuestion, SearchResults, ChunkResuls
 from sentence_transformers import SentenceTransformer
 from src.models import (MinimalSource,
@@ -36,11 +36,10 @@ class HybridIndexer(Indexer):
             return Path('')
         with tqdm(
                 self.chunks, desc="Tokenizing",
-                unit=" chunks", total=len(self.chunks) + 5
-                ) as group:
-            for e in group:
-                self.tokens.append(self.split(e[1]))
-                data.append(e[1])
+                unit=" chunks", total=len(self.chunks) + 5) as group:
+            for chunk in group:
+                self.tokens.append(self.split(chunk[1]))
+                data.append(chunk[1])
         embedding: np.ndarray | None = self.vectorize(data)
         self.t_freq: List[Dict[str, int]] = self.term_frequency(self.tokens)
         self.doc_freq: Dict[str, int] = self.doc_frequency(self.tokens)
@@ -62,7 +61,7 @@ class HybridIndexer(Indexer):
         return self.save()
 
     def search_multy(self, data: Dict[str, List[RagQuestion]],
-                     ind: BM25Index, k: int = 5):
+                     ind: BM25Index, k: int = 5) -> Path:
 
         res: List[SearchResults] = []
         if (ind.embedding is None):
@@ -101,16 +100,22 @@ class HybridIndexer(Indexer):
         )
         return self.save_dataset()
 
-    def hybrid_resolve(self, embedding, bm25, query: str,
-                       chunks: List[MinimalSource], k: int = 5):
+    def hybrid_resolve(self, embedding: np.ndarray,
+                       bm25: List[Tuple[float, int]],
+                       query: str, chunks: List[MinimalSource],
+                       k: int = 5
+                       ) -> List[MinimalSource]:
         query_vectore: np.ndarray = self.vectorize(query)
         vector_scores: np.ndarray = self.cosine_similarity(
             embedding, query_vectore)
-        self.last_resolved = self.rrf(vector_scores, bm25, chunks, k)
+        self.last_resolved: List[MinimalSource] = self.rrf(
+            vector_scores, bm25, chunks, k)
         return self.last_resolved
 
     def vectorize(self, data: List[str] | str) -> np.ndarray:
-        return self.model.encode(data, convert_to_numpy=True)
+        return cast(np.ndarray, self.model.encode(
+            data, convert_to_numpy=True
+        ))
 
     def cosine_similarity(self, chunk_embeddings: np.ndarray,
                           query_vector: np.ndarray) -> np.ndarray:
@@ -118,7 +123,7 @@ class HybridIndexer(Indexer):
         query_norm = np.linalg.norm(query_vector)
         chunk_norms = np.linalg.norm(chunk_embeddings, axis=1)
 
-        scores = dot_products / (query_norm * chunk_norms + 1e-9)
+        scores: np.ndarray = dot_products / (query_norm * chunk_norms + 1e-9)
         return scores
 
     def rrf(self, vector_scores: np.ndarray,
@@ -134,7 +139,7 @@ class HybridIndexer(Indexer):
         # 2. Slice top 20 candidates from bm25 scores
         bm25_ranked: List[Tuple[float, int]] = bm25_scores[:20]
 
-        rrf_scores = defaultdict(float)
+        rrf_scores: dict = defaultdict(float)
 
         # 3. Accumulate RRF scores from BM25
         for rank, (score, chunk_idx) in enumerate(bm25_ranked, start=1):
