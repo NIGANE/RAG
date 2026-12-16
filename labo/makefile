@@ -6,6 +6,8 @@ query = "What is the return type annotation for the \
 chunk_size = --max_chunk_size 2000
 moulinette = ./moulinette-ubuntu
 
+install:
+	uv sync
 
 runserver:
 	$(RUN) runserver
