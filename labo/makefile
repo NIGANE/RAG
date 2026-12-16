@@ -10,30 +10,41 @@ moulinette = ./moulinette-ubuntu
 runserver:
 	$(RUN) runserver
 
-evaluate:
+evaluate_docs:
 	$(RUN) evaluate \
-	--student_search_results_path  data/output/dataset_docs_public.json \
+	--student_search_results_path  data/output/search_results/dataset_docs_public.json \
 	--dataset_path data/datasets/AnsweredQuestions/dataset_docs_public.json \
 	$(K)
 
-answer_dataset:
+evaluate_code:
+	$(RUN) evaluate \
+	--student_search_results_path  data/output/search_results/dataset_code_public.json \
+	--dataset_path data/datasets/AnsweredQuestions/dataset_code_public.json \
+	$(K)
+
+answer_dataset_code:
 	$(RUN) answer_dataset \
-	--student_search_results_path "data/output/dataset_code_public.json" \
-	--save_directory "data/output/answer_dataset_code_public.json"
+	--student_search_results_path "data/output/search_results/dataset_code_public.json" \
+	--save_directory "data/output/search_results_and_answer/answer_dataset_code_public.json"
+
+answer_dataset_docs:
+	$(RUN) answer_dataset \
+	--student_search_results_path "data/output/search_results/dataset_docs_public.json" \
+	--save_directory "data/output/search_results_and_answer/answer_dataset_docs_public.json"
 
 
 search_dataset_code:
 	$(RUN) search_dataset \
 	--dataset_path data/datasets/UnansweredQuestions/dataset_code_public.json \
 	$(K) \
-	--save_directory data/output/dataset_code_public.json 
+	--save_directory data/output/search_results/dataset_code_public.json 
 
 
 search_dataset_docs:
 	$(RUN) search_dataset \
 	--dataset_path data/datasets/UnansweredQuestions/dataset_docs_public.json \
 	$(K) \
-	--save_directory data/output/dataset_docs_public.json 
+	--save_directory data/output/search_results/dataset_docs_public.json 
 
 search:
 	$(RUN) search \
@@ -53,7 +64,7 @@ clean:
 	@rm -rf src/*/__pycache__
 	@rm -rf .mypy_cache
 
-clean-all: clean
+fclean: clean
 	@rm -rf data/process 
 	@rm -rf data/output
 # 	@rm -rf .venv
@@ -61,8 +72,7 @@ clean-all: clean
 test:
 	$(RUN) test.py
 
-moul:
-# 	$(MAKE) clean-all
+search-all:
 	$(MAKE) index
 	$(MAKE) search_dataset_code
 	$(MAKE) search_dataset_docs
@@ -70,14 +80,14 @@ moul:
 
 m_code:
 	$(moulinette) evaluate_student_search_results \
-		data/output/dataset_code_public.json \
+		data/output/search_results/dataset_code_public.json \
 		data/datasets/AnsweredQuestions/dataset_code_public.json \
 		$(K)
 m_docs:
 	$(moulinette) evaluate_student_search_results \
-		data/output/dataset_docs_public.json \
+		data/output/search_results/dataset_docs_public.json \
 		data/datasets/AnsweredQuestions/dataset_docs_public.json \
-		$(K)
+		$(K) $(chunk_size)
 
 lint:
 	flake8 . && mypy . --warn-return-any \

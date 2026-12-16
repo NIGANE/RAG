@@ -5,16 +5,40 @@ import sys
 
 
 class Wrapper:
+    """Wrap a callable with predefined positional and keyword arguments."""
+
     def __init__(self, func: Callable, *args: Any, **kwargs: Any) -> None:
+        """Initialize the wrapper with a callable and predefined arguments.
+
+        Args:
+            func: Callable to be executed.
+            *args: Positional arguments to pass to the callable.
+            **kwargs: Keyword arguments to pass to the callable.
+        """
         self.func = func
         self.args = args
         self.kwargs = kwargs
 
     @property
     def __name__(self) -> str:
+        """Expose the name of the wrapped callable.
+
+        Returns:
+            str: Name of the wrapped function.
+        """
         return self.func.__name__
 
     def __call__(self, *args: Any, **kwargs: Any) -> Any:
+        """Execute the wrapped callable with predefined and additional
+        arguments.
+
+        Args:
+            *args: Additional positional arguments.
+            **kwargs: Additional keyword arguments.
+
+        Returns:
+            Any: Result returned by the wrapped callable.
+        """
         return self.func(
             *self.args,
             *args,
@@ -23,6 +47,8 @@ class Wrapper:
 
 
 def main() -> None:
+    """Initialize the application and dispatch the requested CLI action.
+    """
     data_path = Path("data")
     try:
         err: Callable = lambda name: f"Missing module '{name}'"
@@ -63,6 +89,14 @@ def main() -> None:
 
 
 def module(name: str) -> bool:
+    """Check whether a Python module is available for import.
+
+    Args:
+        name: Name of the module to check.
+
+    Returns:
+        bool: True if the module can be located, False otherwise.
+    """
     return bool(find_spec(name))
 
 

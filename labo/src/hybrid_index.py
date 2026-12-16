@@ -15,12 +15,30 @@ from pydantic import ValidationError
 
 
 class HybridIndexer(Indexer):
+    """Implement hybrid retrieval by combining lexical and vector search."""
     def __init__(self, dest: str = 'data/process',
-                 llm: str = "all-MiniLM-L6-v2"):
+                 llm: str = "all-MiniLM-L6-v2") -> None:
+        """Initialize the hybrid indexer and its sentence embedding model.
+
+        Args:
+            dest: Directory containing processed chunks and index files.
+            llm: Sentence Transformer model identifier used to generate
+            embeddings.
+        """
         super().__init__(dest)
         self.model: SentenceTransformer = SentenceTransformer(llm)
 
     def tokenize_chunks(self) -> Path:
+        """Generate lexical and vector indices from processed document chunks.
+
+        Loads serialized chunks, generates embeddings, calculates BM25
+        statistics, and saves the resulting hybrid index. Skips indexing if a
+        valid vector index already exists.
+
+        Returns:
+            Path: Path to the generated index file, or an empty path if no
+            chunks are available.
+        """
         if (self.index_file_founded(vector=True)):
             return self.dest / self.res_file_name
 
@@ -62,6 +80,16 @@ class HybridIndexer(Indexer):
 
     def search_multy(self, data: Dict[str, List[RagQuestion]],
                      ind: BM25Index, k: int = 5) -> Path:
+        """Execute hybrid searches for multiple questions in a dataset.
+
+        Args:
+            data: Dataset containing questions and their optional identifiers.
+            ind: Loaded hybrid index containing embeddings and source metadata.
+            k: Maximum number of sources to retrieve per question.
+
+        Returns:
+            Path: Path to the saved dataset search results.
+        """
 
         res: List[SearchResults] = []
         if (ind.embedding is None):
@@ -105,6 +133,19 @@ class HybridIndexer(Indexer):
                        query: str, chunks: List[MinimalSource],
                        k: int = 5
                        ) -> List[MinimalSource]:
+        """Combine lexical and vector retrieval results using reciprocal rank
+        fusion.
+
+        Args:
+            embedding: Matrix containing document embeddings.
+            bm25: Ranked BM25 results represented by scores and chunk indices.
+            query: Search query used to generate the query embedding.
+            chunks: Source metadata corresponding to the indexed documents.
+            k: Maximum number of sources to return.
+
+        Returns:
+            List[MinimalSource]: Top-ranked sources after hybrid ranking.
+        """
         query_vectore: np.ndarray = self.vectorize(query)
         vector_scores: np.ndarray = self.cosine_similarity(
             embedding, query_vectore)
@@ -113,12 +154,30 @@ class HybridIndexer(Indexer):
         return self.last_resolved
 
     def vectorize(self, data: List[str] | str) -> np.ndarray:
+        """Generate vector embeddings for input text using Sentence
+        Transformers.
+
+        Args:
+            data: Single text string or list of text strings to encode.
+
+        Returns:
+            np.ndarray: Generated embedding vectors as a NumPy array.
+        """
         return cast(np.ndarray, self.model.encode(
             data, convert_to_numpy=True
         ))
 
     def cosine_similarity(self, chunk_embeddings: np.ndarray,
                           query_vector: np.ndarray) -> np.ndarray:
+        """Calculate cosine similarity between document and query embeddings.
+
+        Args:
+            chunk_embeddings: Matrix containing document embedding vectors.
+            query_vector: Embedding vector representing the search query.
+
+        Returns:
+            np.ndarray: Cosine similarity scores for all document embeddings.
+        """
         dot_products = np.dot(chunk_embeddings, query_vector)
         query_norm = np.linalg.norm(query_vector)
         chunk_norms = np.linalg.norm(chunk_embeddings, axis=1)
@@ -131,6 +190,21 @@ class HybridIndexer(Indexer):
             chunks: List[MinimalSource], k: int = 5, k_rrf: int = 60
             ) -> List[MinimalSource]:
 
+        """Fuse BM25 and vector rankings using reciprocal rank fusion.
+
+        Args:
+            vector_scores: Cosine similarity scores for indexed documents.
+            bm25_scores: Ranked BM25 results represented by scores and chunk
+            indices.
+            chunks: Source metadata corresponding to the indexed documents.
+            k: Maximum number of sources to return.
+            k_rrf: Constant used to calculate reciprocal rank fusion scores.
+                Defaults to 60.
+
+        Returns:
+            List[MinimalSource]: Top-ranked sources after combining both
+            rankings.
+        """
         # 1. Rank and slice top 20 candidates from vector scores
         vector_ranked_indices = np.argsort(vector_scores)[::-1][:20]
         vector_ranked = [(float(vector_scores[idx]), int(idx))

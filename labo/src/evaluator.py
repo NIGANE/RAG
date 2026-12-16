@@ -9,13 +9,22 @@ import sys
 
 
 class Evaluator:
+    """Evaluate retrieval results against a ground-truth RAG dataset."""
 
-    def __init__(self, src: Path, s_truth: Path, k: int):
+    def __init__(self, src: Path, s_truth: Path, k: int) -> None:
+        """Initialize the evaluator with student results and ground-truth data.
+
+        Args:
+            src: Path to the student's retrieved search results.
+            s_truth: Path to the ground-truth RAG dataset.
+            k: Number of top-ranked results considered during evaluation.
+        """
         self.src: Path = src
         self.s_truth: Path = s_truth
         self.k: int = k
 
     def run(self) -> None:
+        """Execute the retrieval evaluation and display Recall@K metrics."""
         try:
             search_res: StudentSearchResults = (
                 StudentSearchResults.model_validate(self.load(self.src)))
@@ -47,6 +56,14 @@ class Evaluator:
         self.__output__(recall_10, 10)
 
     def load(self, src: Path) -> Any:
+        """Load and deserialize JSON data from a file.
+
+        Args:
+            src: Path to the JSON file.
+
+        Returns:
+            Any: Deserialized JSON data.
+        """
         if (not src.exists()):
             raise FileNotFoundError("invalid path"
                                     f"{src} not founded")
@@ -61,6 +78,19 @@ class Evaluator:
 
     def _is_hit(self, retrieved: MinimalSource, gold: MinimalSource,
                 min_overlap: float = 0.1) -> bool:
+        """Determine whether a retrieved source overlaps with a ground-truth
+        source.
+
+        Args:
+            retrieved: Source returned by the retrieval system.
+            gold: Corresponding ground-truth source.
+            min_overlap: Minimum required overlap ratio relative to the
+                ground-truth source length. Defaults to 0.1.
+
+        Returns:
+            bool: True if the overlap meets the required threshold,
+            False otherwise.
+        """
         if retrieved.file_path != gold.file_path:
             return False
         overlap = (min(retrieved.last_character_index,
@@ -72,6 +102,17 @@ class Evaluator:
 
     def recall(self, data: StudentSearchResults, src: RagDataset,
                n: int) -> float:
+        """Calculate retrieval Recall@K against the ground-truth dataset.
+
+        Args:
+            data: Student search results to evaluate.
+            src: Ground-truth RAG dataset.
+            n: Number of top-ranked retrieved sources to consider.
+
+        Returns:
+            float: Proportion of evaluated questions with at least one
+                relevant retrieved source.
+        """
         found: int = 0
         total: int = 0
         for quest in src.rag_questions:
@@ -98,4 +139,10 @@ class Evaluator:
 
     @staticmethod
     def __output__(n: float, k: int) -> None:
+        """Display a Recall@K metric in decimal and percentage formats.
+
+        Args:
+            n: Calculated recall value.
+            k: Retrieval cutoff used for the evaluation.
+        """
         print(f"Recall@{k}: {round(n, 2)} ({round(n * 100, 1)}%)")

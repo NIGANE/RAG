@@ -23,10 +23,18 @@ from src.core.serializer import (SearchSerializer, IndexSerializer,
 
 
 class Controller:
-
+    """Handle API endpoints for document indexing and search operations."""
     @staticmethod
     @api_view(['GET'])
     def index(req: Request) -> Response:
+        """Generate search indices from the configured document chunks.
+
+        Args:
+            req: HTTP request containing the indexing configuration.
+
+        Returns:
+            Response: HTTP response containing the indexing result or errors.
+        """
         try:
             validator = IndexSerializer(data=req.data)
             if not validator.is_valid():
@@ -60,6 +68,15 @@ class Controller:
     @staticmethod
     @api_view(['POST'])
     def search(req: Request) -> Response:
+        """Retrieve relevant document chunks matching a search query.
+
+        Args:
+            req: HTTP request containing the search query and retrieval
+            options.
+
+        Returns:
+            Response: HTTP response containing retrieved resources or errors.
+        """
         try:
             validator: SearchSerializer = SearchSerializer(data=req.data)
             if not validator.is_valid():
@@ -112,6 +129,15 @@ class Controller:
     @staticmethod
     @api_view(['POST'])
     def search_dataset(req: Request) -> Response:
+        """Evaluate a dataset using the configured search strategy.
+
+        Args:
+            req: HTTP request containing the dataset and search configuration.
+
+        Returns:
+            Response: HTTP response containing dataset search results or
+            errors.
+        """
         try:
             validator: SearchDatasetSerializer = SearchDatasetSerializer(
                 data=req.data
@@ -153,6 +179,14 @@ class Controller:
     @staticmethod
     @api_view(['POST'])
     def answer(req: Request) -> Response:
+        """Generate an answer to a query using retrieved document context.
+
+        Args:
+            req: HTTP request containing the query and search configuration.
+
+        Returns:
+            Response: HTTP response containing the generated answer or errors.
+        """
         try:
             validator: AnswerSerializer = AnswerSerializer(data=req.data)
             if not validator.is_valid():
@@ -208,6 +242,15 @@ class Controller:
     @staticmethod
     @api_view(['POST'])
     def answer_dataset(req: Request) -> Response:
+        """Generate answers for all questions in a search results dataset.
+
+        Args:
+            req: HTTP request containing the dataset of search results.
+
+        Returns:
+            Response: HTTP response containing the generated answers and
+            associated search results, or validation and processing errors.
+        """
         try:
             validator: AnswerDatasetSerializer = (
                 AnswerDatasetSerializer(data=req.data)

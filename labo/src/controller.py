@@ -201,7 +201,8 @@ class Controller:
 
     @staticmethod
     def answer(query: str = '', k: int = 5, hybrid: str = '',
-               path: Path = Path(''), vector: str = '') -> None:
+               path: Path = Path(''), vector: str = '',
+               model: str = '') -> None:
         if (query == ''):
             raise UsageError("missing 1 required positional argument 'qeury'")
         Controller.validate_numeric(
@@ -243,14 +244,15 @@ class Controller:
             if bm25:
                 sources = ind.fetch_query_chunks(bm25, k)
 
-        agent: Agent = Agent()
+        agent: Agent = Agent(model=model) if model else Agent()
         res: Dict[str, str] = agent.inference(sources, query)
         print("Answer: ", res['generated_text'])
 
     @staticmethod
     def answer_dataset(student_search_results_path: str = '',
                        save_directory: str = '',
-                       path: Path = Path('')) -> None:
+                       path: Path = Path(''),
+                       model: str = '') -> None:
 
         Controller.validate_paths(
             ("student_search_results_path", student_search_results_path),
@@ -269,7 +271,7 @@ class Controller:
                                  f"{src}")
         print(f"loaded {len(obj.search_results)} questions ...")
         data: List[MinimalAnswer] = []
-        agent: Agent = Agent()
+        agent: Agent = Agent(model) if model else Agent()
         with tqdm(obj.search_results,
                   desc="Answering", unit=" Qestion") as update:
             for ele in update:

@@ -9,7 +9,15 @@ import os
 
 
 class Agent:
-    def __init__(self, model: str = 'Qwen/Qwen3-0.6B'):
+    """Generate answers from retrieved document context using
+    a language model."""
+    def __init__(self, model: str = 'Qwen/Qwen3-0.6B') -> None:
+        """Initialize the text-generation pipeline and tokenizer.
+
+        Args:
+            model: Hugging Face model identifier used for text generation.
+                Defaults to Qwen/Qwen3-0.6B.
+        """
         self.gen = pipeline(
                     'text-generation',
                     model=model,
@@ -20,6 +28,16 @@ class Agent:
 
     def inference(self, contexts: List[MinimalSource], query: str
                   ) -> Dict[str, str]:
+        """Generate an answer using retrieved document sources and a query.
+
+        Args:
+            contexts: Retrieved sources containing file paths and character
+            ranges. query: User question to answer.
+
+        Returns:
+            Dict[str, str]: Generated text and associated pipeline output
+            fields.
+        """
 
         return self._inference(
             tuple(
@@ -32,6 +50,15 @@ class Agent:
     @lru_cache(maxsize=20)
     def _inference(self, contexts: Tuple[Tuple[str, int, int]], query: str
                    ) -> Dict[str, str]:
+        """Generate an answer using the language model with cached inference.
+
+        Args:
+            contexts: Hashable tuples containing file paths and character
+            ranges. query: User question to answer.
+
+        Returns:
+            Dict[str, str]: First generation result returned by the pipeline.
+        """
         prompt: str = self.construct_prompt(query, contexts, self.tokenizer)
         res: List[Dict[str, str]] = self.gen(
             prompt,
@@ -42,6 +69,15 @@ class Agent:
         return (res[0])
 
     def save(self, data: StudentSearchResultsAndAnswer, dest: Path) -> Path:
+        """Serialize and save generated answers to a JSON file.
+
+        Args:
+            data: Search results and their corresponding generated answers.
+            dest: Destination directory or JSON file path.
+
+        Returns:
+            Path: Path to the saved JSON file.
+        """
         if (dest.suffix):
             self.file = dest.name
             dest = dest.parent
@@ -61,6 +97,14 @@ class Agent:
     @staticmethod
     def build_format_context(search_results: Tuple[Tuple[str, int, int]]
                              ) -> str:
+        """Format retrieved document excerpts into a context string.
+
+        Args:
+            search_results: Tuples containing file paths and character ranges.
+
+        Returns:
+            str: Formatted context containing all retrieved document excerpts.
+        """
         output: str = ""
 
         for nb, min_src in enumerate(search_results, 1):
@@ -79,6 +123,16 @@ class Agent:
     @staticmethod
     def build_messsages(question: str, formatted_context: str
                         ) -> List[Dict[str, str]]:
+        """Construct system and user messages for answer generation.
+
+        Args:
+            question: User question to be answered.
+            formatted_context: Formatted excerpts from retrieved documents.
+
+        Returns:
+            List[Dict[str, str]]: Chat messages containing system instructions
+                and user-provided context and question.
+        """
         system_instruction = (
             "You are an expert coding and documentation assistant. "
             "Answer the user's question accurately based ONLY on the provided"
@@ -104,6 +158,17 @@ class Agent:
     def construct_prompt(question: str,
                          search_result: Tuple[Tuple[str, int, int]],
                          tokenizer: Any) -> Any:
+        """Build a model-compatible prompt from retrieved context and a
+        question.
+
+        Args:
+            question: User question to be answered.
+            search_result: Tuples containing file paths and character ranges.
+            tokenizer: Tokenizer used to apply the model's chat template.
+
+        Returns:
+            Any: Formatted prompt ready for text generation.
+        """
         formatted_context = Agent.build_format_context(search_result)
         messages = Agent.build_messsages(question, formatted_context)
 

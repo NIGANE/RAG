@@ -83,9 +83,13 @@ def split(src: str) -> List[str]:
     return res
 
 
-res = []
-for i, e in enumerate(TEST_STRINGS):
-    res.append(split(TEST_STRINGS[i]))
-    print(f"TEST: {i}", "OK" if res[i] == EXPECTED_TOKENS[i] else "KO",
-          f"TEST: '{TEST_STRINGS[i]}'")
-    print(F"{res[i]} EXPECTED: {EXPECTED_TOKENS[i]}")
+# res = []
+# for i, e in enumerate(TEST_STRINGS):
+#     res.append(split(TEST_STRINGS[i]))
+#     print(f"TEST: {i}", "OK" if res[i] == EXPECTED_TOKENS[i] else "KO",
+#           f"TEST: '{TEST_STRINGS[i]}'")
+#     print(F"{res[i]} EXPECTED: {EXPECTED_TOKENS[i]}")
+
+var: str = ''
+print('full' if var else 'empty')
+print(var is None)

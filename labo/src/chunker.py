@@ -12,10 +12,19 @@ import re
 
 
 class Chunker:
+    """Discover, process, and split source files into searchable
+    text chunks."""
     exported_format: str = "chunks.pkl"
 
     def __init__(self, src: str = 'data/raw', dest: str = 'data/process',
                  max_size: int = 2000) -> None:
+        """Initialize the chunker and discover files requiring processing.
+
+        Args:
+            src: Source directory containing files to process.
+            dest: Directory where processed chunks are stored.
+            max_size: Maximum number of characters allowed per chunk.
+        """
         self.chunks: List[Tuple[MinimalSource, str]] = []
         self.src: str = src
         self.discovered_files: List[Tuple[str, str]] = []
@@ -29,16 +38,38 @@ class Chunker:
 
     @staticmethod
     def get_file_mtime(file_path: str) -> float:
+        """Retrieve the last modification timestamp of a file.
+
+        Args:
+            file_path: Path to the file.
+
+        Returns:
+            float: File modification timestamp.
+        """
         return os.path.getmtime(file_path)
 
     @staticmethod
     def changed_file(old_mtime: float, file_path: str
                      ) -> bool:
-        """ check if the file_path is changed compared to given old_mtime"""
+        """Check whether a file has been modified since a previous timestamp.
+
+        Args:
+            old_mtime: Previously recorded modification timestamp.
+            file_path: Path to the file to check.
+
+        Returns:
+            bool: True if the file modification timestamp has changed,
+                False otherwise.
+        """
         return (old_mtime != Chunker.get_file_mtime(file_path))
 
     def discover_files(self) -> Path:
-        """ discover all file on branch tree """
+        """Discover supported source files and identify files requiring
+        reprocessing.
+
+        Returns:
+            Path: Path to the serialized chunk data file.
+        """
 
         supported_extensions: set[str] = {".py", ".md", ".rst", ".txt", ".mdx"}
         discoverd: List[Tuple[str, str]] = []
@@ -94,6 +125,7 @@ class Chunker:
         return self.save(data)
 
     def chunk(self) -> None:
+        """Generate chunks for all discovered files."""
         if (len(self.discovered_files) == 0):
             return
         with tqdm(
@@ -104,6 +136,19 @@ class Chunker:
 
     def blind_chunker(self, target_file: str, source: str, curr_offset: int,
                       max_size: int) -> List[Tuple[MinimalSource, str]]:
+        """Split text into fixed-size chunks without considering document
+        structure.
+
+        Args:
+            target_file: Path of the source file.
+            source: Original text content to split.
+            curr_offset: Starting character offset within the source file.
+            max_size: Maximum number of characters per chunk.
+
+        Returns:
+            List[Tuple[MinimalSource, str]]: Generated chunks paired with
+                their corresponding source metadata.
+        """
 
         chunks: List[Tuple[MinimalSource, str]] = []
         lines: List[str] = source.splitlines(keepends=True)
@@ -150,7 +195,17 @@ class Chunker:
 
     def chunk_document(self, file: str, content: str, max_size: int = 2000
                        ) -> List[Tuple[MinimalSource, str]]:
-        """ identify the chunk approach depanding on file type """
+        """Select the appropriate chunking strategy based on file extension.
+
+        Args:
+            file: Path of the source file.
+            content: Text content of the source file.
+            max_size: Maximum number of characters per chunk.
+
+        Returns:
+            List[Tuple[MinimalSource, str]]: Generated chunks paired with
+                their corresponding source metadata.
+        """
 
         ext: str = Path(file).suffix.lower()
         chunks = []
@@ -165,6 +220,17 @@ class Chunker:
     def regular_chunker(
         self, target_file: str, content: str, max_size: int
     ) -> List[Tuple[MinimalSource, str]]:
+        """Split documentation files into chunks based on heading boundaries.
+
+        Args:
+            target_file: Path of the source file.
+            content: Original text content to split.
+            max_size: Maximum number of characters per chunk.
+
+        Returns:
+            List[Tuple[MinimalSource, str]]: Generated chunks paired with
+                their corresponding source metadata.
+        """
 
         chunks: List[Tuple[MinimalSource, str]] = []
         header_pattern = re.compile(r"^(#{1,6})\s+(.+)$", re.MULTILINE)
@@ -203,6 +269,17 @@ class Chunker:
 
     def python_chunker(self, target_file: str, content: str, max_size: int
                        ) -> List[Tuple[MinimalSource, str]]:
+        """Split Python source files while preserving code structure.
+
+        Args:
+            target_file: Path of the source file.
+            content: Python source code to split.
+            max_size: Maximum number of characters per chunk.
+
+        Returns:
+            List[Tuple[MinimalSource, str]]: Generated chunks paired with
+                their corresponding source metadata.
+        """
         chunks: List[Tuple[MinimalSource, str]] = []
         last_end: int = 0
 
@@ -256,6 +333,14 @@ class Chunker:
         return (chunks)
 
     def save(self, data: ChunkResuls) -> Path:
+        """Serialize and save chunk data to the configured destination.
+
+        Args:
+            data: Chunk collection and associated file metadata to serialize.
+
+        Returns:
+            Path: Path to the saved chunk data file.
+        """
         try:
             with open(self.dest / self.exported_format, "wb") as f:
                 pickle.dump(data, f)
@@ -266,6 +351,14 @@ class Chunker:
 
     @staticmethod
     def load(dest: str) -> Any:
+        """Load previously serialized chunk data from a file.
+
+        Args:
+            dest: Path to the serialized chunk file.
+
+        Returns:
+            Any: Deserialized chunk data.
+        """
         if (not Path(dest).exists()):
             raise FileNotFoundError(
                 f"chunke file not found on '{Path(dest).parent}"
@@ -277,6 +370,13 @@ class Chunker:
             raise Error(e)
 
     def __repr__(self) -> str:
+        """Print a summary of the instance's chunks.
+
+        Displays each chunk's source file, character range, and content length.
+
+        Returns:
+            str: Empty string after printing the chunk information.
+        """
         print("-- chunks : ", "---" * 10)
         for ch in self.chunks:
             print(f"chunk: {ch[0].file_path} ",
@@ -288,7 +388,17 @@ class Chunker:
 
     def filter_files(self, old_load: ChunkResuls, new: List[Tuple[str, str]]
                      ) -> List[Tuple[str, str]]:
-        """ filter new discoverd files (changed, new) from old loaded files"""
+        """Identify files requiring reprocessing and retain unchanged chunks.
+
+        Args:
+            old_load: Previously loaded chunk data and file modification
+            metadata.
+            new: Newly discovered files represented by their paths and
+            contents.
+
+        Returns:
+            List[Tuple[str, str]]: New and modified files requiring chunking.
+        """
 
         res: List[Tuple[str, str]] = []
         for f in new:
@@ -306,12 +416,31 @@ class Chunker:
 
     def get_source(self, chunks: List[Tuple[MinimalSource, str]],
                    path: str) -> List[Tuple[MinimalSource, str]]:
-        """ get all sources belongs to the file path that havent changed """
+        """Retrieve all previously generated chunks belonging to a file.
+
+        Args:
+            chunks: Collection of chunks and their source metadata.
+            path: Path of the source file to retrieve.
+
+        Returns:
+            List[Tuple[MinimalSource, str]]: Chunks associated with the
+            specified
+                file path.
+        """
 
         return [e for e in chunks if path == e[0].file_path]
 
     @staticmethod
     def get_chunk(obj: MinimalSource) -> str:
+        """Retrieve a document excerpt using its stored character boundaries.
+
+        Args:
+            obj: Source metadata containing the file path and character
+            boundaries.
+
+        Returns:
+            str: Text content within the specified character range.
+        """
         path: Path = Path(obj.file_path)
         st: int = obj.first_character_index
         end: int = obj.last_character_index

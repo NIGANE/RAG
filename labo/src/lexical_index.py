@@ -14,8 +14,15 @@ import os
 
 
 class LexicalIndexer(Indexer):
+    """Implement lexical retrieval search."""
 
     def tokenize_chunks(self) -> Path:
+        """Tokenize document chunks and build a BM25 lexical index.
+
+        Returns:
+            Path: Path to the saved BM25 index file. Returns an empty Path
+            if no chunks are available.
+        """
         if (self.index_file_founded()):
             return self.dest / self.res_file_name
 
@@ -57,6 +64,18 @@ class LexicalIndexer(Indexer):
 
     def search_multy(self, data: Dict[str, List[RagQuestion]],
                      ind: BM25Index, k: int = 5) -> Path:
+        """Perform lexical searches for multiple questions using a BM25 index.
+
+        Args:
+            data: Dictionary containing the collection of RAG questions
+                under the "rag_questions" key.
+            ind: BM25 index used for lexical retrieval.
+            k: Maximum number of source chunks to retrieve per question.
+                Defaults to 5.
+
+        Returns:
+            Path: Path to the saved JSON file containing the search results.
+        """
 
         res: List[SearchResults] = []
 
@@ -92,6 +111,11 @@ class LexicalIndexer(Indexer):
         return self.save_dataset()
 
     def save(self) -> Path:
+        """Serialize and save the generated BM25 index to disk.
+
+        Returns:
+            Path: Path to the saved BM25 index file.
+        """
         try:
             os.makedirs(self.dest, exist_ok=True)
             with open(self.dest / self.res_file_name, "wb") as f:
@@ -102,6 +126,17 @@ class LexicalIndexer(Indexer):
             return self.dest / self.res_file_name
 
     def save_dataset(self) -> Path:
+        """Save the generated student search results as a JSON file.
+
+        Creates the destination directory if necessary and serializes
+        the search results using their Pydantic model representation.
+
+        Returns:
+            Path: Path to the saved JSON dataset file.
+
+        Raises:
+            Error: If directory creation or JSON serialization fails.
+        """
         try:
             os.makedirs(self.dest, exist_ok=True)
 
@@ -117,6 +152,18 @@ class LexicalIndexer(Indexer):
             return self.dest / self.dataset_file
 
     def load(self, dest: Path) -> Optional[BM25Index]:
+        """Load a previously saved BM25 index from disk.
+
+        Args:
+            dest: Directory containing the saved BM25 index file.
+
+        Returns:
+            Optional[BM25Index]: The loaded BM25 index if the file exists
+            and is successfully deserialized; otherwise, None.
+
+        Raises:
+            Error: If reading or deserializing the index fails.
+        """
         if (not (dest / self.res_file_name).exists()):
             return None
 
@@ -129,6 +176,18 @@ class LexicalIndexer(Indexer):
 
     def fetch_query_chunks(self, sc: List[Tuple[float, int]], k: int = 5
                            ) -> List[MinimalSource]:
+        """Retrieve the source chunks corresponding to the highest-ranked
+        search results.
+
+        Args:
+            sc: Ranked search results represented as tuples of relevance scores
+                and corresponding chunk indices.
+            k: Maximum number of source chunks to retrieve. Defaults to 5.
+
+        Returns:
+            List[MinimalSource]: Source references corresponding to
+            the selected search results.
+        """
         ret: List[Tuple[float, int]] = []
         self.last_resolved = []
         if len(sc) <= k:
