@@ -1,5 +1,5 @@
 from src.models import StudentSearchResultsAndAnswer, MinimalSource
-from transformers import pipeline, AutoTokenizer
+from transformers import pipeline, AutoTokenizer, TextGenerationPipeline
 from src.error import Error
 from pathlib import Path
 from typing import List, Dict, Tuple, Any
@@ -18,13 +18,15 @@ class Agent:
             model: Hugging Face model identifier used for text generation.
                 Defaults to Qwen/Qwen3-0.6B.
         """
-        self.gen = pipeline(
-                    'text-generation',
-                    model=model,
-                    device='cpu'
-                    )
-        self.tokenizer: Any = AutoTokenizer.from_pretrained("Qwen/Qwen3-0.6B")
+        self.gen: TextGenerationPipeline = pipeline(
+            'text-generation',
+            model=model,
+            device='cpu'
+            )
+        self.tokenizer: Any = AutoTokenizer.from_pretrained(model)
         self.file: str = "answering_doc.json"
+        self.default_answer: str = ("I couldn't find relevant information in "
+                                    "the provided knowledge base.")
 
     def inference(self, contexts: List[MinimalSource], query: str
                   ) -> Dict[str, str]:
@@ -38,6 +40,8 @@ class Agent:
             Dict[str, str]: Generated text and associated pipeline output
             fields.
         """
+        if len(contexts) == 0:
+            return {"generated_text": self.default_answer}
 
         return self._inference(
             tuple(

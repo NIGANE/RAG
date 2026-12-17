@@ -22,11 +22,24 @@ from src.evaluator import Evaluator
 
 
 class Controller:
+    """
+    Provides static methods for validating CLI arguments, loading JSON data,
+    indexing documents, and performing dataset and query searches.
+    """
     def __init__(self) -> None:
+        """Initializes the controller."""
         pass
 
     @staticmethod
     def validate_paths(*paths: Tuple[str, str]) -> None:
+        """Validates required path arguments.
+
+        Args:
+            *paths: Tuples containing an argument name and its supplied value.
+
+        Raises:
+            UsageError: If a required path argument is missing or invalid.
+        """
         for p in paths:
             if (p[1] is True or not p[1]):
                 raise UsageError(
@@ -34,6 +47,12 @@ class Controller:
 
     @staticmethod
     def validate_numeric(*numbers: Tuple[str, int | str, None | int]) -> None:
+        """Validates numeric arguments against their expected constraints.
+
+        Args:
+            *numbers: Tuples containing an argument name, its value, and an
+                optional maximum allowed value.
+        """
         for n in numbers:
             if (isinstance(n[1], str) and not n[1].isnumeric()):
                 raise UsageError(
@@ -53,6 +72,14 @@ class Controller:
 
     @staticmethod
     def fetch_json(path: Path) -> Any:
+        """Loads and parses JSON data from a file.
+
+        Args:
+            path: Path to the JSON file.
+
+        Returns:
+            Any: The deserialized JSON content.
+        """
         if (not path.exists()):
             raise FileNotFoundError(f"file not found '{path}'")
         if path.is_dir():
@@ -107,6 +134,18 @@ class Controller:
     @staticmethod
     def search(query: str = '', path: Path = Path(''), k: int = 5,
                hybrid: str = '', vector: str = '') -> None:
+        """Retrieves and displays the most relevant document chunks.
+
+        Args:
+            query: Search query used to retrieve relevant document chunks.
+            path: Root directory containing the processed documents and index.
+            k: Maximum number of relevant chunks to retrieve.
+            hybrid: Flag enabling hybrid retrieval.
+            vector: Flag enabling vector retrieval.
+
+        Returns:
+            None.
+        """
         Controller.validate_paths(
             ("query", query)
         )
@@ -156,6 +195,19 @@ class Controller:
     def search_dataset(dataset_path: str = '', k: int = 5,
                        save_directory: str = '', path: Path = Path(''),
                        hybrid: str = '', vector: str = '') -> None:
+        """Executes retrieval against a dataset and saves the search results.
+
+        Args:
+            dataset_path: Path to the JSON dataset containing RAG questions.
+            k: Maximum number of relevant chunks to retrieve per question.
+            save_directory: Directory used by the selected indexing strategy.
+            path: Root directory containing the processed documents and index.
+            hybrid: Flag enabling hybrid retrieval.
+            vector: Flag enabling vector retrieval.
+
+        Returns:
+            None.
+        """
         Controller.validate_paths(
             ("dataset_path", dataset_path),
             ("save_directory", save_directory)
@@ -203,6 +255,20 @@ class Controller:
     def answer(query: str = '', k: int = 5, hybrid: str = '',
                path: Path = Path(''), vector: str = '',
                model: str = '') -> None:
+        """Generates an answer to a query using retrieved document chunks.
+
+        Args:
+            query: User query to answer.
+            k: Maximum number of relevant chunks to retrieve.
+            hybrid: Flag enabling hybrid retrieval.
+            path: Root directory containing the processed documents and index.
+            vector: Flag enabling vector retrieval.
+            model: Hugging Face model identifier used for answer generation.
+                Defaults to the Agent's default model when empty.
+
+        Returns:
+            None.
+        """
         if (query == ''):
             raise UsageError("missing 1 required positional argument 'qeury'")
         Controller.validate_numeric(
@@ -243,6 +309,7 @@ class Controller:
         else:
             if bm25:
                 sources = ind.fetch_query_chunks(bm25, k)
+        print(sources)
 
         agent: Agent = Agent(model=model) if model else Agent()
         res: Dict[str, str] = agent.inference(sources, query)
@@ -253,6 +320,20 @@ class Controller:
                        save_directory: str = '',
                        path: Path = Path(''),
                        model: str = '') -> None:
+
+        """Generates answers for all questions in previously retrieved results.
+
+        Args:
+            student_search_results_path: Path to the JSON file containing
+                previously generated retrieval results.
+            save_directory: Directory where the generated answers are saved.
+            path: Root directory associated with the project.
+            model: Hugging Face model identifier used for answer generation.
+                Defaults to the Agent's default model when empty.
+
+        Returns:
+            None.
+        """
 
         Controller.validate_paths(
             ("student_search_results_path", student_search_results_path),
@@ -292,6 +373,16 @@ class Controller:
     @staticmethod
     def evaluate(student_search_results_path: str = '',
                  dataset_path: str = '', k: int = 5) -> None:
+        """Evaluates retrieval results against a reference dataset.
+
+        Args:
+            student_search_results_path: Path to the JSON file containing
+                student search results.
+            dataset_path: Path to the reference dataset.
+            k: Number of retrieved results considered during evaluation.
+        Returns:
+            None.
+        """
         Controller.validate_paths(
             ("student_search_results_path", student_search_results_path),
             ("dataset_path", dataset_path)
@@ -305,6 +396,15 @@ class Controller:
 
     @staticmethod
     def api(*args: Any) -> None:
+        """Starts the Django development server.
+
+        Args:
+            *args: Additional arguments accepted by the method but currently
+                unused.
+
+        Returns:
+            None.
+        """
         src_dir = Path(__file__).resolve().parent
         if str(src_dir) not in sys.path:
             sys.path.insert(0, str(src_dir))

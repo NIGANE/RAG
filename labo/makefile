@@ -5,12 +5,17 @@ query = "What is the return type annotation for the \
 		processing module?"
 chunk_size = --max_chunk_size 2000
 moulinette = ./moulinette-ubuntu
+model = --model test_model
 
 install:
 	uv sync
 
+run: index
+
 runserver:
 	$(RUN) runserver
+debug:
+	uv run python -m pdb -m src index
 
 evaluate_docs:
 	$(RUN) evaluate \
@@ -59,7 +64,7 @@ index:
 answer:
 	$(RUN) answer \
 	$(query) \
-	$(K) 
+	$(K) $(model)
 
 clean:
 	@rm -rf src/__pycache__
@@ -69,10 +74,8 @@ clean:
 fclean: clean
 	@rm -rf data/process 
 	@rm -rf data/output
-# 	@rm -rf .venv
-
-test:
-	$(RUN) test.py
+	@rm -rf .venv
+	@rm -rf data/raw/*
 
 search-all:
 	$(MAKE) index
@@ -92,9 +95,7 @@ m_docs:
 		$(K) $(chunk_size)
 
 lint:
-	flake8 . && mypy . --warn-return-any \
+	flake8 .
+	mypy . --warn-return-any \
 	--warn-unused-ignores --ignore-missing-imports --disallow-untyped-defs \
 	--check-untyped-defs
-
-ev:
-	$(MAKE) evaluate

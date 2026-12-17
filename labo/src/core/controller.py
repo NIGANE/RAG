@@ -198,6 +198,7 @@ class Controller:
             hybrid: bool = validator._validated_data.get('hybrid')
             vector: bool = validator._validated_data.get('vector')
             k: int = validator._validated_data.get('k')
+            model: str = validator._validated_data.get('model')
 
             ind: HybridIndexer | VectorIndexer | LexicalIndexer
             if hybrid:
@@ -228,7 +229,7 @@ class Controller:
                 if bm25:
                     sources = ind.fetch_query_chunks(bm25, k)
 
-            agent: Agent = Agent()
+            agent: Agent = Agent(model) if model else Agent()
             res: Dict[str, str] = agent.inference(sources, query)
             return Response({
                 "answer": res['generated_text']
@@ -261,9 +262,10 @@ class Controller:
                 }, status=status.HTTP_203_NON_AUTHORITATIVE_INFORMATION)
             src: StudentSearchResults = (
                 validator._validated_data.get('search_results'))
+            model: str = validator._validated_data.get('model')
 
             data: List[MinimalAnswer] = []
-            agent: Agent = Agent()
+            agent: Agent = Agent(model=model) if model else Agent()
             with tqdm(src.search_results,
                       desc="Answering", unit=" Qestion") as update:
                 for ele in update:

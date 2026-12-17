@@ -145,6 +145,7 @@ class AnswerSerializer(Serializer):
     vector: bool = BooleanField(default=False)
     hybrid: bool = BooleanField(default=False)
     k: int = IntegerField(default=5)
+    model: str = CharField(max_length=255, default=None)
 
     def validate(self, attrs: Dict[str, Any]
                  ) -> Dict[str, Any]:
@@ -184,6 +185,7 @@ class AnswerDatasetSerializer(Serializer):
     search_results: List[MinimalSearchResults] = ListField(allow_empty=False,
                                                            child=DictField())
     k: int = IntegerField(default=5)
+    model: str = CharField(default=None, max_length=255)
 
     def validate(self, attrs: Dict[str, Any]
                  ) -> Dict[str, int | List[MinimalSearchResults]]:
