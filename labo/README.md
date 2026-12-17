@@ -175,3 +175,65 @@ AI tools were used as an assistance resource throughout the development of this 
 - **Documentation:** Assisting in drafting and organizing the structure of this README.
 
 AI-generated suggestions were treated as recommendations rather than final decisions. All proposed solutions were reviewed, evaluated, and adapted where appropriate to ensure they aligned with the project's requirements and the developer's understanding.
+
+## Bonus Features
+
+### 1. Semantic Embeddings (Vector Retrieval)
+
+Implemented semantic retrieval using a lightweight CPU-compatible embedding model (`all-MiniLM-L6-v2`).
+
+The project uses a dedicated `VectorIndexer` class, inheriting from the common `Indexer` base class, to:
+- Generate embeddings for document chunks.
+- Build and persist a vector index.
+- Retrieve relevant chunks based on semantic similarity rather than exact keyword matching.
+
+### 2. Hybrid Retrieval
+
+Implemented hybrid retrieval by combining lexical and semantic retrieval into a unified ranking.
+
+The project provides three indexing strategies through the **Strategy Design Pattern**:
+
+- `LexicalIndexer`: Keyword-based retrieval using BM25.
+- `VectorIndexer`: Semantic retrieval using embeddings.
+- `HybridIndexer`: Combines lexical and semantic retrieval results.
+
+All three strategies inherit from the common `Indexer` base class, allowing retrieval strategies to be selected and used through a shared interface.
+
+### 3. Incremental Indexing
+
+Implemented a custom incremental indexing algorithm to avoid rebuilding the entire index whenever a document changes.
+
+The algorithm identifies modified files using its last modification timestamp with `os.path.getmtime(file_path)` and processes only the affected documents, reducing unnecessary document processing and indexing operations.
+
+### 4. Caching
+
+Implemented caching using Python's `functools.lru_cache` to reduce repeated computation and improve performance.
+
+Caching is applied to two operations:
+
+- **BM25 Search (`Indexer.search`)**: Caches lexical search results to avoid recomputing scores for repeated queries.
+- **LLM Inference (`Agent.inference`)**: Caches generated answers to avoid repeating inference for identical inputs.
+
+### 5. Local HTTP API (Django REST Framework)
+
+The project exposes its RAG functionality through a local HTTP API built with Django REST Framework (DRF).
+
+This allows external applications to interact with the indexing, retrieval, and answer-generation pipelines without relying on the CLI.
+
+Available endpoints:
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/index/` | Generates document indices. |
+| POST | `/search/` | Retrieves relevant document chunks. |
+| POST | `/search-dataset/` | Executes retrieval against a dataset. |
+| POST | `/answer/` | Retrieves context and generates an answer. |
+| POST | `/answer-dataset/` | Generates answers for previously retrieved search results. |
+
+**Start the API:**
+
+```bash
+uv run python -m src api
+```
+
+The server runs locally at `http://localhost:8080/`.
