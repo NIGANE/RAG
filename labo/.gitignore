@@ -1,5 +1,0 @@
-data/raw/*
-data/process
-src/*/__pycache__
-src/core/__pycache__
-moulinette-*
