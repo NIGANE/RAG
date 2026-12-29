@@ -1,6 +1,6 @@
 *This project has been created as part of the 42 curriculum by amerkht.*
 
-# RAG against the machine
+# RAG against the machine ( knowledge-augmented-gen )
 
 ## Description
 
